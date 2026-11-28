@@ -1,5 +1,6 @@
 // =====================================================================
-// RUCHI BUDS APP · settings.js · Version 1.4 · 27-Nov-2026
+// RUCHI BUDS APP · settings.js · Version 1.5 · 28-Nov-2026
+// 1.5: Backups shows the last emergency workbook and the last fallback load.
 // Firm details, partners and profit share, entry rules, word mark,
 // training mode and go-live, demo data, backups and the keep-awake check.
 // Module 6 adds: expense approval limit and the CA's rates for doubtful debts.
@@ -267,7 +268,8 @@
       '<p class="muted">A Google Apps Script copies every table to Google Drive each night (last 30 days kept) and pings the database each morning so the free Supabase project never goes to sleep.</p>' +
       '<div class="grid-wrap"><table class="ticks" style="min-width:0"><tbody>' +
       line('Last nightly backup', nightly, 1.5) + line('Last keep-awake ping', ping, 1.5) + line('Last manual backup', manual, 9999) +
-      line('Last restore drill', drill, 9999) +
+      line('Last restore drill', drill, 9999) + line('Last emergency workbook', last('emergency'), 1.5) +
+      (last('fallback') ? '<tr><th style="text-align:left">Last fallback load</th><td style="text-align:left">' + RB.fmtDateTime(last('fallback').at) + ' · ' + esc(last('fallback').detail || '') + '</td></tr>' : '') +
       (restore ? '<tr><th style="text-align:left">Last restore</th><td style="text-align:left">' + RB.fmtDateTime(restore.at) + ' · ' + esc(restore.detail || '') + '</td></tr>' : '') +
       '</tbody></table></div>' +
       (RB.has('power.backup_now') ? '<div class="actions"><button class="primary" id="bk-json">Backup now (file for restore)</button><button id="bk-xls">Backup now (Excel)</button></div>' +
