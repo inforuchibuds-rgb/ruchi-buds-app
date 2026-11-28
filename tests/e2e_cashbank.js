@@ -125,8 +125,22 @@ const BASE = 'http://localhost:8787/';
   await page.locator('#me-abs details').nth(1).locator('summary').click();
   await shot('w10-month-end'); step('month-end checklist, step 1 (kg produced, all four methods compared) and step 2 both posted on the DEMO records');
   await page.locator('#pv-rev').click(); await opened(); await page.fill('#ar-why', 'Run again after checking the rates'); await modal().locator('#ar-ok').click();
-  await toast('Reversed'); await see('Post the provision'); await page.click('#pv-post'); await opened(); await modal().locator('#cf-ok').click(); await toast('Posted');
-  step('step 2 reversed and posted again');
+  await toast('Reversed'); await see('Post the provision');
+  // The rates must be checked before posting; they were never entered, so the reminder shows.
+  await see('Doubtful-debt % not entered yet'); await see('Check the rates before posting');
+  if (!(await page.locator('#pv-post').isDisabled())) throw new Error('Post should wait until the rates are checked');
+  if (!(await page.locator('#ticker').innerText()).includes('Doubtful-debt % not entered yet')) throw new Error('Running line reminder missing');
+  await page.click('#pv-suggest');
+  const sugg = await page.$$eval('[data-dd]', (els) => els.map((e) => e.value));
+  if (sugg.join(',') !== '0,0,0,10,50,100,10') throw new Error('Suggested rates wrong: ' + sugg.join(','));
+  await page.fill('[data-dd="1"]', '');  // blank counts as 0%
+  await page.locator('#pv-saverates').waitFor(); await shot('w10b-check-rates');
+  await page.click('#pv-saverates'); await toast('Rates saved'); await see('Rates checked for');
+  const rates = await page.$$eval('#me-prov .grid-wrap table tbody tr td:nth-child(3)', (els) => els.map((e) => e.textContent.trim()));
+  if (rates.join(',') !== '0%,0%,0%,10%,50%,100%,10%') throw new Error('Saved rates wrong: ' + rates.join(','));
+  if (await page.locator('#me-prov .msg.error').count()) throw new Error('Reminder should be gone once the rates are saved');
+  await page.click('#pv-post'); await opened(); await modal().locator('#cf-ok').click(); await toast('Posted');
+  step('step 2 reversed; rates checked (suggested 0/0/0/10/50/100, blank = 0%) and saved; posted again');
 
   // Set-up: method change is for a Director, with a reason
   await tab('setup'); await see('Cash and bank accounts'); await see('Month-end step 1 set-up');
@@ -142,11 +156,13 @@ const BASE = 'http://localhost:8787/';
   step('expense report by month, category and department');
 
   // Settings: the CA's rates
-  await page.goto(BASE + '#/settings'); await see('Expenses and month-end'); await see('only an example');
+  await page.goto(BASE + '#/settings'); await see('Expenses and month-end'); await see('Rates last saved by');
+  if (await page.locator('text=These rates are only an example').count()) throw new Error('Example warning still shown after saving the rates');
+  await page.locator('#st-suggest').waitFor();
   await page.fill('#st-otherpct', '12'); await page.fill('#st-ratesnote', 'Test rates'); await page.click('#st-save'); await toast('Settings saved');
   await page.reload(); await see('Expenses and month-end');
-  if (await page.locator('text=These rates are only an example').count()) throw new Error('Example warning still shown after saving the rates');
-  await shot('w13-settings'); step('Settings: approval limit and the CA\'s rates saved; the "example" warning goes');
+  if (Number(await page.inputValue('#st-otherpct')) !== 12) throw new Error('Rate for balances not on an invoice not saved');
+  await shot('w13-settings'); step('Settings: approval limit and the CA\'s rates saved by the Director (who and when shown)');
 
   // Accountant approves the waiting fair stall; Manager cannot see totals tabs
   const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } }); const mg = await ctx2.newPage(); watch(mg);

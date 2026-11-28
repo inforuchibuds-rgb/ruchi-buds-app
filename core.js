@@ -1,5 +1,5 @@
 // =====================================================================
-// RUCHI BUDS APP · core.js · Version 1.7 · 28-Nov-2026 (1.7: running line choices moved to the menu under your initials, company messages; 1.6: one heading layout on every screen, running line on the yellow strip; 1.5: share by WhatsApp or email; 1.3: Back, Home, Close, Hide, Refresh, Print, Excel, Help, Search, automatic sign-out; 1.4: online shop alerts on the home screen)
+// RUCHI BUDS APP · core.js · Version 1.8 · 28-Nov-2026 (1.8: running line choices moved to the menu under your initials, company messages; 1.7: running-line notice when opening balances are not cleared, Home error fixed; 1.6: one heading layout on every screen, running line on the yellow strip; 1.5: share by WhatsApp or email; 1.3: Back, Home, Close, Hide, Refresh, Print, Excel, Help, Search, automatic sign-out; 1.4: online shop alerts on the home screen)
 // Sign-in, first-time password set-up, home menu, page routing and the
 // small helpers every other screen file uses (dates, messages, grids).
 // =====================================================================
@@ -328,6 +328,13 @@
     // The firm's own messages, written by Directors and the FC in Settings, Running line (sql/12).
     { key: 'company', label: 'Company messages', can: () => true,
       load: async () => ((await RB.rpc('rb_ticker_messages_now')) || []).map((m) => ({ text: m.message, href: m.link, must: m.must_show })) },
+    { key: 'takeon', label: 'Opening balances not yet cleared', can: () => RB.has('accounts.view') && !!RB.cache.settings && !RB.cache.settings.training_mode,
+      load: async () => {
+        // Opening stock, loans and balances brought in all pass through 97010105. It should end at nil.
+        const rows = (await RB.rpc('rb_trial_balance', { p_from: RB.today(), p_to: RB.today(), p_dept: null, p_include_demo: false })) || [];
+        const r = rows.find((x) => x.account_code === '97010105');
+        return r && Number(r.closing_paise) ? [{ text: 'Opening balances are not cleared: account 97010105 holds ' + RB.rupees(Math.abs(Number(r.closing_paise))) + '. Tell the FC', href: '#/accounts' }] : [];
+      } },
     { key: 'approvals', label: 'Entries waiting for your approval',
       can: () => ['accounts', 'purchases', 'cash_bank', 'sales', 'stock'].some((m) => RB.has(m + '.approve')),
       load: async () => {
@@ -360,6 +367,12 @@
       load: async () => {
         const lots = ((await RB.rpc('rb_wip_lots', { p_as_of: RB.today() })) || []).filter((l) => l.expired && l.qty_base > 0);
         return lots.length ? [{ text: plural(lots.length, 'prepared batch', 'prepared batches') + ' past shelf life', href: '#/stock' }] : [];
+      } },
+    { key: 'ddrates', label: 'Doubtful-debt % not entered yet', can: () => RB.has('power.doubtful_debt_rates') || RB.has('power.month_end'),
+      load: async () => {
+        const s = await RB.select('app_settings', 'doubtful_debt_rates_set_at', (q) => q.eq('id', 1).single());
+        return s && !s.doubtful_debt_rates_set_at
+          ? [{ text: 'Doubtful-debt % not entered yet. Enter the CA\'s rates', href: RB.has('power.doubtful_debt_rates') ? '#/settings' : '#/cash_bank' }] : [];
       } },
     { key: 'backups', label: 'Backup warnings', can: () => RB.has('settings.view'),
       load: async () => {

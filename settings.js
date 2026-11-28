@@ -1,5 +1,6 @@
 // =====================================================================
-// RUCHI BUDS APP · settings.js · Version 1.4 · 27-Nov-2026
+// RUCHI BUDS APP · settings.js · Version 1.5 · 28-Nov-2026
+// 1.5: Backups shows the last emergency workbook and the last fallback load.
 // Firm details, partners and profit share, entry rules, word mark,
 // training mode and go-live, demo data, backups and the keep-awake check.
 // Module 6 adds: expense approval limit and the CA's rates for doubtful debts.
@@ -43,9 +44,31 @@
   const TRADER_FIELDS = [['phone', 'Phone'], ['address', 'Address'], ['email', 'Email'], ['gstin', 'GSTIN'],
     ['contact_person', 'Contact person'], ['credit_limit', 'Credit limit'], ['credit_days', 'Credit days']];
 
+  // Suggested rates for doubtful debts, shown only as a starting point (they
+  // are saved only when someone presses Save): 0% up to 90 days past due,
+  // 10% for 91 to 180, 50% for 181 to 365 and 100% over 365. Each band takes
+  // the rate for the day it starts on.
+  RB.ddSuggest = (bands) => {
+    let lo = 0;
+    return bands.map((b, i) => {
+      const from = lo; lo = b.upto == null ? lo : Number(b.upto) + 1;
+      return Object.assign({}, b, { pct: from > 365 ? 100 : from > 180 ? 50 : from > 90 ? 10 : 0 });
+    });
+  };
+  // Who last saved the rates, or the reminder that they were never entered.
+  RB.ddRatesLine = (setAt, setBy) => (setAt
+    ? '<p class="hint">Rates last saved' + (setBy ? ' by ' + esc(setBy) : '') + ' on ' + RB.fmtDateTime(setAt) + '.</p>'
+    : '<div class="msg error">Doubtful-debt % not entered yet. Until the rates are saved, treat them as test values. A blank rate counts as 0%.</div>');
+
   RB.screens.settings = async (body) => {
     const s = await RB.select('app_settings', '*', (q) => q.eq('id', 1).single());
     const edit = RB.has('settings.edit'), dis = edit ? '' : ' disabled';
+    // The doubtful-debt rates: the FC or a Director only.
+    const rates = edit && RB.has('power.doubtful_debt_rates'), rdis = rates ? '' : ' disabled';
+    let setByName = '';
+    if (s.doubtful_debt_rates_set_by) {
+      try { setByName = (await RB.select('app_users', 'full_name', (q) => q.eq('id', s.doubtful_debt_rates_set_by).single())).full_name; } catch (e) { /* not allowed to see users */ }
+    }
     const inp = (id, label, val, extra) => '<div class="field"><label for="st-' + id + '">' + label + '</label><input id="st-' + id + '" value="' + esc(val || '') + '"' + dis + (extra || '') + '></div>';
 
     body.innerHTML =
@@ -94,11 +117,17 @@
       (s.expense_approval_limit_paise == null ? '' : s.expense_approval_limit_paise / 100) + '"' + dis + '><div class="hint">Approved by the Accountant, the FC or a Director. Blank means no approval is needed.</div></div></div>' +
       '<h3>Provision for doubtful debts: the CA\'s rates</h3>' +
       (s.doubtful_debt_rates_example ? '<div class="msg error">These rates are only an example. Enter the rates the CA gives you and press Save settings.</div>' : '') +
-      '<p class="muted">At each month-end, customer balances are grouped by how many days they are past the due date. Each group gets the CA\'s percentage. The last band is "and over".</p>' +
-      '<div id="st-bands"></div>' + (edit ? '<button type="button" id="st-addband">+ Add a band</button>' : '') +
-      '<div class="row" style="margin-top:.5rem"><div class="field" style="flex:0 1 320px"><label for="st-otherpct">Balances not on an invoice (%)</label><input id="st-otherpct" type="number" min="0" max="100" step="0.01" value="' + esc(s.doubtful_debt_other_pct) + '"' + dis + '>' +
+      ('doubtful_debt_rates_set_at' in s ? RB.ddRatesLine(s.doubtful_debt_rates_set_at, setByName) : '') +
+      '<p class="muted">At each month-end, customer balances are grouped by how many days they are past the due date. Each group gets the CA\'s percentage. The last band is "and over". ' +
+      'The rates can be changed here at any time, and they are checked again before each month-end provision is posted. A blank rate counts as 0%.' +
+      (s.training_mode ? ' <b>Rates saved before go-live are treated as test values: going live puts every band back to 0%.</b>' : '') + '</p>' +
+      (edit && !rates ? '<div class="msg info">Only the FC or a Director can change these rates.</div>' : '') +
+      '<div id="st-bands"></div>' + (rates ? '<div class="actions" style="margin-top:.25rem"><button type="button" id="st-addband">+ Add a band</button>' +
+        '<button type="button" id="st-suggest" title="0% up to 90 days, 10% for 91 to 180, 50% for 181 to 365, 100% over 365. Nothing is saved until you press Save settings.">Fill suggested rates</button></div>' : '') +
+      '<div class="row" style="margin-top:.5rem"><div class="field" style="flex:0 1 320px"><label for="st-otherpct">Balances not on an invoice (%)</label><input id="st-otherpct" type="number" min="0" max="100" step="0.01" placeholder="0" value="' + esc(s.doubtful_debt_other_pct) + '"' + rdis + '>' +
       '<div class="hint">Opening balances and journal entries, which have no due date.</div></div>' +
-      '<div class="field"><label for="st-ratesnote">Where the rates come from</label><input id="st-ratesnote" value="' + esc(s.doubtful_debt_rates_note || '') + '"' + dis + ' placeholder="e.g. CA letter of 5-Dec-2026"></div></div></section>') +
+      '<div class="field"><label for="st-ratesnote">Where the rates come from</label><input id="st-ratesnote" value="' + esc(s.doubtful_debt_rates_note || '') + '"' + rdis + ' placeholder="e.g. CA letter of 5-Dec-2026"></div></div>' +
+      (rates && 'doubtful_debt_rates_set_at' in s && !s.doubtful_debt_rates_set_at ? '<label class="check"><input type="checkbox" id="st-ddok"> These are the real rates, even if unchanged (stops the reminder)</label>' : '') + '</section>') +
       // ---- word mark
       '<section class="card"><h2>Word mark</h2><p class="muted">Shown on the login screen, the banner and invoices. Replace it here when the designer sends the final file. A PNG or SVG with a see-through background, under 300 KB, works best.</p>' +
       '<div style="background:var(--ruchi-red);padding:1rem;border-radius:8px;display:inline-block"><img id="st-wm" src="' + esc(s.wordmark_url || 'assets/wordmark.png') + '" alt="Word mark" style="height:70px"></div>' +
@@ -147,9 +176,9 @@
           const last = i === bands.length - 1;
           const label = last ? (lo === 0 ? 'Any' : 'Over ' + (lo - 1)) : (Number(b.upto) === 0 && i === 0 ? 'Not yet due' : lo + ' to ' + b.upto);
           if (!last) lo = Number(b.upto) + 1;
-          return '<tr><td>' + esc(label) + '</td><td>' + (last ? 'and over' : '<input data-bu="' + i + '" type="number" min="0" step="1" value="' + esc(b.upto) + '"' + dis + ' style="max-width:110px">') + '</td>' +
-            '<td><input data-bp="' + i + '" type="number" min="0" max="100" step="0.01" value="' + esc(b.pct) + '"' + dis + ' style="max-width:110px"></td>' +
-            '<td>' + (edit && bands.length > 2 ? '<button type="button" data-br="' + i + '" aria-label="Remove">✕</button>' : '') + '</td></tr>';
+          return '<tr><td>' + esc(label) + '</td><td>' + (last ? 'and over' : '<input data-bu="' + i + '" type="number" min="0" step="1" value="' + esc(b.upto) + '"' + rdis + ' style="max-width:110px">') + '</td>' +
+            '<td><input data-bp="' + i + '" type="number" min="0" max="100" step="0.01" placeholder="0" value="' + esc(b.pct) + '"' + rdis + ' style="max-width:110px"></td>' +
+            '<td>' + (rates && bands.length > 2 ? '<button type="button" data-br="' + i + '" aria-label="Remove">✕</button>' : '') + '</td></tr>';
         }).join('') + '</tbody></table></div>';
       $$('[data-bu]', el).forEach((x) => x.addEventListener('change', () => { bands[x.dataset.bu].upto = x.value === '' ? null : Number(x.value); drawBands(); }));
       $$('[data-bp]', el).forEach((x) => x.addEventListener('input', () => { bands[x.dataset.bp].pct = x.value; }));
@@ -161,6 +190,8 @@
       const prev = bands.length > 1 ? Number(bands[bands.length - 2].upto) : 0;
       bands.splice(bands.length - 1, 0, { upto: prev + 30, pct: 0 }); drawBands();
     });
+    const suggest = $('#st-suggest', body);
+    if (suggest) suggest.addEventListener('click', () => { bands = RB.ddSuggest(bands); drawBands(); RB.toast('Suggested rates filled in. Press Save settings to keep them'); });
 
     if (edit) {
       $('#st-addp', body).addEventListener('click', () => { partners.push({ name: 'Partner ' + (partners.length + 1), weight: 1 }); drawPartners(); });
@@ -193,12 +224,22 @@
             statement_link_days: Number(v('linkdays')) || 30 } });
           if ($('#st-exlimit', body)) {
             const ex = v('exlimit');
-            const changed = JSON.stringify(bands.map((b) => [b.upto == null ? null : Number(b.upto), Number(b.pct) || 0])) !==
+            // Saving changed rates marks them as entered, so the reminder stops. To keep them as they
+            // are (even all 0%), use "Use these rates" on the month-end screen.
+            const changed = rates && (JSON.stringify(bands.map((b) => [b.upto == null ? null : Number(b.upto), Number(b.pct) || 0])) !==
               JSON.stringify((s.doubtful_debt_bands || []).map((b) => [b.upto == null ? null : Number(b.upto), Number(b.pct) || 0])) ||
-              Number(v('otherpct') || 0) !== Number(s.doubtful_debt_other_pct || 0);
-            await RB.rpc('rb_save_cashbank_settings', { p: Object.assign({ expense_approval_limit_paise: ex === '' ? null : Math.round(Number(ex) * 100),
-              doubtful_debt_rates_note: v('ratesnote') },
+              Number(v('otherpct') || 0) !== Number(s.doubtful_debt_other_pct || 0) || !!($('#st-ddok', body) || {}).checked);
+            const noteChanged = rates && v('ratesnote') !== (s.doubtful_debt_rates_note || '');
+            await RB.rpc('rb_save_cashbank_settings', { p: Object.assign({ expense_approval_limit_paise: ex === '' ? null : Math.round(Number(ex) * 100) },
+              noteChanged || changed ? { doubtful_debt_rates_note: v('ratesnote') } : {},
               changed ? { doubtful_debt_bands: bands.map((b, i) => ({ upto: i === bands.length - 1 ? null : b.upto, pct: Number(b.pct) || 0 })), doubtful_debt_other_pct: Number(v('otherpct') || 0) } : {}) });
+            if (changed) {
+              s.doubtful_debt_bands = bands.map((b, i) => ({ upto: i === bands.length - 1 ? null : b.upto, pct: Number(b.pct) || 0 }));
+              s.doubtful_debt_other_pct = Number(v('otherpct') || 0); s.doubtful_debt_rates_set_at = new Date().toISOString();
+              const ok = $('#st-ddok', body); if (ok) { ok.checked = false; ok.closest('label').hidden = true; }
+              if (RB.loadTicker) RB.loadTicker(true);
+            }
+            if (noteChanged) s.doubtful_debt_rates_note = v('ratesnote');
           }
                     RB.cache.settings = Object.assign(RB.cache.settings || {}, { wordmark_url: wordmark || null, firm_name: v('firm_name') });
           const img = $('.banner .wordmark'); if (img) img.src = wordmark || 'assets/wordmark.png';
@@ -229,8 +270,18 @@
     if (b) b.addEventListener('click', async () => {
       const d = $('#gl-date', el).value;
       if (!d) return RB.toast('Choose the go-live date first.', true);
+      // Go live cannot be undone, so ask for a good backup from the last 24 hours first.
+      let good = null;
+      try {
+        const rows = await RB.select('backup_log', 'at,status', (q) => q.in('kind', ['nightly', 'manual']).eq('status', 'ok').order('at', { ascending: false }).limit(1));
+        good = rows[0] || null;
+      } catch (e) { /* checked below */ }
+      if (!good || Date.now() - new Date(good.at).getTime() > 24 * 3600 * 1000) {
+        const bk = $('#st-backup'); if (bk) bk.scrollIntoView({ behavior: 'smooth' });
+        return RB.toast('Take a backup first: press "Backup now (file for restore)" below, then press Go live again. Go live cannot be undone.', true);
+      }
       const word = await RB.confirmTyped('Go live on ' + RB.fmtDate(d) + '?',
-        'This <b>permanently deletes</b> every DEMO and training entry and switches training mode off. It cannot be undone. Take a backup first (below).', 'GO LIVE');
+        'This <b>permanently deletes</b> every DEMO and training entry and switches training mode off. It cannot be undone. Months from the go-live month on are unlocked, and from now on nothing can be dated before the go-live date. Enter the opening balances on the go-live date.', 'GO LIVE');
       if (!word) return;
       try { await RB.rpc('rb_go_live', { p_go_live: d, p_confirm: word }); RB.toast('The app is live'); RB.cache = {}; location.reload(); }
       catch (e) { RB.toast(e.message, true); }
@@ -271,7 +322,8 @@
       '<p class="muted">A Google Apps Script copies every table to Google Drive each night (last 30 days kept) and pings the database each morning so the free Supabase project never goes to sleep.</p>' +
       '<div class="grid-wrap"><table class="ticks" style="min-width:0"><tbody>' +
       line('Last nightly backup', nightly, 1.5) + line('Last keep-awake ping', ping, 1.5) + line('Last manual backup', manual, 9999) +
-      line('Last restore drill', drill, 9999) +
+      line('Last restore drill', drill, 9999) + line('Last emergency workbook', last('emergency'), 1.5) +
+      (last('fallback') ? '<tr><th style="text-align:left">Last fallback load</th><td style="text-align:left">' + RB.fmtDateTime(last('fallback').at) + ' · ' + esc(last('fallback').detail || '') + '</td></tr>' : '') +
       (restore ? '<tr><th style="text-align:left">Last restore</th><td style="text-align:left">' + RB.fmtDateTime(restore.at) + ' · ' + esc(restore.detail || '') + '</td></tr>' : '') +
       '</tbody></table></div>' +
       (RB.has('power.backup_now') ? '<div class="actions"><button class="primary" id="bk-json">Backup now (file for restore)</button><button id="bk-xls">Backup now (Excel)</button></div>' +

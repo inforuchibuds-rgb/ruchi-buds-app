@@ -1,6 +1,7 @@
 -- =====================================================================
 -- RUCHI BUDS APP · Module 8: Reports and Sheets copy
--- File: 08_reports.sql · Version 1.1 · 27-Nov-2026
+-- File: 08_reports.sql · Version 1.1.1 · 28-Nov-2026
+-- 1.1.1: WHERE added to DELETE on the report work tables (Supabase safe updates).
 -- 1.1: Quick search (top bar) across invoices, purchases, journals, customers and suppliers.
 --
 -- What this file sets up:

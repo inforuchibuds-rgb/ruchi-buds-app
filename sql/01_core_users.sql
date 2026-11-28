@@ -1,6 +1,8 @@
 -- =====================================================================
 -- RUCHI BUDS APP · Module 1: Core and users
--- File: 01_core_users.sql · Version 1.1 · 27-Nov-2026
+-- File: 01_core_users.sql · Version 1.2 · 28-Nov-2026
+-- 1.2: go-live clears training entries before DEMO records, unlocks months
+--      from the go-live month on, and is written to the audit log.
 -- 1.1: automatic sign-out after a set number of idle minutes (Settings).
 --
 -- What this file sets up:
@@ -894,23 +896,49 @@ begin
   return v_result;
 end $$;
 
--- Go live: remove DEMO and training records, switch training mode off, set the date.
+-- Go live: remove training records first (they may use DEMO customers,
+-- items or suppliers), then DEMO records, switch training mode off and
+-- set the date. Months from the go-live month on are unlocked, in case a
+-- trainee locked one; entries dated before go-live are refused from now on
+-- (see rb_assert_period_open in module 2).
 create or replace function rb_go_live(p_go_live date, p_confirm text)
 returns void language plpgsql security definer set search_path = public as $$
-declare v_me uuid := rb_require('power.go_live', 'set the go-live date'); t text;
+declare v_me uuid := rb_require('power.go_live', 'set the go-live date');
+  v_tables text[]; t text; n bigint; v_progress boolean; v_left int;
 begin
   if p_confirm is distinct from 'GO LIVE' then raise exception 'Type GO LIVE to confirm.'; end if;
   if p_go_live is null then raise exception 'Please choose the go-live date.'; end if;
   if not (select training_mode from app_settings where id = 1) then
     raise exception 'The app is already live.';
   end if;
-  perform rb_remove_demo_data('REMOVE DEMO');
-  for t in select table_name from information_schema.columns
-           where table_schema = 'public' and column_name = 'is_training' loop
-    execute format('delete from %I where is_training', t);
+  select array_agg(table_name::text) into v_tables
+  from information_schema.columns
+  where table_schema = 'public' and column_name = 'is_training';
+  -- Training records refer to each other, so keep going round until nothing is left.
+  for i in 1..10 loop
+    v_progress := false; v_left := 0;
+    foreach t in array coalesce(v_tables, '{}') loop
+      begin
+        execute format('delete from %I where is_training', t);
+        get diagnostics n = row_count;
+        if n > 0 then v_progress := true; end if;
+      exception when foreign_key_violation then
+        v_left := v_left + 1;
+      end;
+    end loop;
+    exit when v_left = 0 or not v_progress;
   end loop;
+  if v_left > 0 then
+    raise exception 'Some training entries could not be cleared. Nothing was changed. Please tell the FC.';
+  end if;
+  perform rb_remove_demo_data('REMOVE DEMO');
+  if to_regclass('public.periods') is not null then
+    execute 'update periods set is_locked = false, note = ''Unlocked at go-live'', updated_at = now(), updated_by = $1
+             where is_locked and month >= date_trunc(''month'', $2)::date' using v_me, p_go_live;
+  end if;
   update app_settings set training_mode = false, go_live_date = p_go_live,
          updated_at = now(), updated_by = v_me where id = 1;
+  perform rb_audit_write('GO_LIVE', 'app_settings', '1', null, jsonb_build_object('go_live_date', p_go_live), 'Training and DEMO entries cleared');
 end $$;
 
 -- Next document number, e.g. rb_next_doc_no('PO', '2026-11-26') -> 'PO/2611/00001'.

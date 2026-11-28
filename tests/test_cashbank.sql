@@ -317,10 +317,23 @@ select t_err($$select rb_save_cashbank_settings(jsonb_build_object('doubtful_deb
   'open-ended');
 select t_err($$select rb_save_cashbank_settings(jsonb_build_object('doubtful_debt_bands', jsonb_build_array(jsonb_build_object('upto', 0, 'pct', 0), jsonb_build_object('upto', null, 'pct', 120))))$$,
   'between 0 and 100');
+-- Before the rates are saved, every band is 0% and they count as "not entered".
+select t_ok(not ((rb_provision_preview('2026-10-01'))->>'rates_entered')::boolean, 'Rates not entered yet: the reminder flag is on');
+-- Only the FC or a Director may set the rates; a blank rate counts as 0%.
+select set_config('request.jwt.claim.sub', :'acc', false);
+select t_err($$select rb_save_doubtful_debt_rates(jsonb_build_object('doubtful_debt_bands', jsonb_build_array(jsonb_build_object('upto', 0, 'pct', 0), jsonb_build_object('upto', null, 'pct', 50))))$$,
+  'change the rates for doubtful debts');
+select set_config('request.jwt.claim.sub', :'fc', false);
+select rb_save_doubtful_debt_rates(jsonb_build_object('doubtful_debt_bands', jsonb_build_array(jsonb_build_object('upto', 0, 'pct', ''),
+  jsonb_build_object('upto', null, 'pct', 40))));
+select t_ok((select doubtful_debt_bands->0->>'pct' from app_settings) = '0' and (select u.email from app_settings s join app_users u on u.id = s.doubtful_debt_rates_set_by) = 'fc@example.com'
+        and exists (select 1 from audit_log where action = 'DOUBTFUL_DEBT_RATES'), 'FC saves the rates: blank = 0%, who and when kept, change logged');
+select set_config('request.jwt.claim.sub', :'dir', false);
 select rb_save_cashbank_settings(jsonb_build_object('doubtful_debt_bands', jsonb_build_array(jsonb_build_object('upto', 0, 'pct', 0),
   jsonb_build_object('upto', 30, 'pct', 5), jsonb_build_object('upto', null, 'pct', 50)), 'doubtful_debt_other_pct', 10,
   'doubtful_debt_rates_note', 'Rates from the CA, Nov 2026'));
 select t_ok(not (select doubtful_debt_rates_example from app_settings), 'Saving the CA''s rates clears the "example" flag');
+select t_ok(((rb_provision_preview('2026-10-01'))->>'rates_entered')::boolean, 'Rates entered: the reminder flag is off');
 -- An old balance brought forward from before the app (not on an invoice): ₹5,000.
 reset role;
 select set_config('rb.ledger', 'on', false);
@@ -377,6 +390,10 @@ select t_ok(t_books_agree(), 'Books still agree without the DEMO data');
 select rb_go_live('2027-04-01', 'GO LIVE');
 select t_ok(not exists (select 1 from expenses) and not exists (select 1 from month_end_runs) and not exists (select 1 from bank_recons),
             'Go-live clears training expenses, month-end runs and reconciliations');
+select t_ok((select doubtful_debt_rates_set_at is null and doubtful_debt_other_pct = 0
+                    and not exists (select 1 from jsonb_array_elements(doubtful_debt_bands) b where (b->>'pct')::numeric <> 0)
+                    and jsonb_array_length(doubtful_debt_bands) = 3 from app_settings),
+            'Go-live: test doubtful-debt rates go back to 0% (bands kept) and the reminder shows again');
 select t_ok((select count(*) from money_accounts) = 6 and (select count(*) from expense_categories) >= 30, 'Accounts and categories stay');
 select set_config('request.jwt.claim.sub', :'mgr', false);
 select rb_save_expense(jsonb_build_object('category_id', :cat_elec, 'expense_date', '2027-04-02', 'description', 'Shop electricity',
