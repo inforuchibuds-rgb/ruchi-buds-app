@@ -39,7 +39,7 @@ The free plan allows two projects: the real one and this one.
 
 1. At [supabase.com/dashboard](https://supabase.com/dashboard), press **New project**. Name it **ruchi-buds-training** and choose the **Mumbai** region. Keep its database password somewhere safe.
 2. In the new project, go to **Authentication → Sign In / Providers → Email** and switch **Confirm email** OFF, as you did for the real project in module 1.
-3. Open the new project's **SQL Editor**. Run each of these files in a new query, in order: `sql/01_core_users.sql` to `sql/10_shop.sql`, then `sql/11_fallback.sql` if you have it, then `sql/12_training.sql`.
+3. Open the new project's **SQL Editor**. Run each SQL file in a new query, in number order: `sql/01_core_users.sql` to the last one (`sql/13_background.sql` at the moment), including `sql/12_training.sql`.
 4. Still in the **training** project's SQL Editor, run this one line:
    `select rb_mark_training_copy();`
    It answers **This database is now the training copy**. It refuses to run in a database that has real entries or where someone has signed in, so it cannot harm the real project.
@@ -80,7 +80,7 @@ Tick the lines in `docs/training-copy-test-checklist.md`.
 - **"Training copy not ready"**: the training address in `config.js` is not a training copy. Check that it is the training project's URL, and that `select rb_mark_training_copy();` was run there.
 - **"This email has not been invited yet"** on the training sign-in page: the user list has not been copied yet. Run **syncTrainingUsers** in the Apps Script, or wait for the hourly copy.
 - **Someone forgot their training password**: a Director or the FC opens Training → **Users** and gives a temporary one, as in the real app.
-- **After a later update**: run the new SQL files in the training project too, in order, ending with `sql/12_training.sql`. Then, if you want the new DEMO records in the fresh start, press **Manage… → Make this the fresh start**.
+- **After a later update**: run the new SQL files in the training project too, in order, then `sql/12_training.sql` once more (it gives any new tables the "who made it" column). Then, if you want the new DEMO records in the fresh start, press **Manage… → Make this the fresh start**.
 
 ## Files
 
