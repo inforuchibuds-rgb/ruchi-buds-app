@@ -141,7 +141,9 @@ http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/rest/v1')) return await rest(req, res, url);
     if (url.pathname === '/config.js') {
       res.writeHead(200, { 'content-type': 'text/javascript' });
-      return res.end("window.RB_CONFIG={SUPABASE_URL:'http://localhost:" + PORT + "',SUPABASE_ANON_KEY:'" + jwt({ role: 'anon' }) + "'};");
+      // TRAINING_URL (optional): a second mock serving the training copy, e.g. http://127.0.0.1:8788
+      const tr = process.env.TRAINING_URL ? ",TRAINING_SUPABASE_URL:'" + process.env.TRAINING_URL + "',TRAINING_SUPABASE_ANON_KEY:'" + jwt({ role: 'anon' }) + "'" : '';
+      return res.end("window.RB_CONFIG={SUPABASE_URL:'http://localhost:" + PORT + "',SUPABASE_ANON_KEY:'" + jwt({ role: 'anon' }) + "'" + tr + "};");
     }
     const f = path.join(ROOT, url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname));
     if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end('not found'); }
