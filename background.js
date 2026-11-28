@@ -1,6 +1,6 @@
 // =====================================================================
 // RUCHI BUDS APP · background.js · Version 1.0 · 28-Nov-2026
-// The colour or picture behind the screens (sql/12_background.sql).
+// The colour or picture behind the screens (sql/13_background.sql).
 //   * Company background: a Director or the FC sets it in Settings.
 //     Everyone sees it, including behind the sign-in page.
 //   * My background: anyone can pick their own from Home → Background
@@ -70,7 +70,7 @@
   RB.bgLoadPublic = async () => {
     try {
       const { data, error } = await RB.sb.rpc('rb_public_background');
-      if (error) return;   // sql/12 not run yet: keep the standard look
+      if (error) return;   // sql/13 not run yet: keep the standard look
       if (JSON.stringify(data || null) !== JSON.stringify(RB.bg.company || null)) {
         RB.bg.company = data || null; remember(RB.bg.company);
         if (RB.bg.where === 'login') RB.bgApply('login');
@@ -84,7 +84,7 @@
       const r = await RB.rpc('rb_my_background');
       RB.bg.company = r.company || null; RB.bg.mine = r.mine || null; RB.bg.canCompany = !!r.can_company; RB.bg.loaded = true;
       remember(RB.bg.company);
-    } catch (e) { RB.bg.loaded = false; }   // sql/12 not run yet
+    } catch (e) { RB.bg.loaded = false; }   // sql/13 not run yet
   };
 
   // Turns a chosen photo into a JPEG of at most 1600 px a side, and measures how light it is.
@@ -195,7 +195,7 @@
     if (!el) return;
     if (!RB.bg.loaded) await RB.bgLoad();
     if (!RB.bg.loaded) {
-      el.innerHTML = '<h2>Background</h2><div class="msg info">To choose a background, run <b>sql/12_background.sql</b> in Supabase first (see the setup guide).</div>';
+      el.innerHTML = '<h2>Background</h2><div class="msg info">To choose a background, run <b>sql/13_background.sql</b> in Supabase first (see the setup guide).</div>';
       return;
     }
     el.innerHTML = '<h2>Background</h2>' +
@@ -211,9 +211,19 @@
   };
 
   // Home → Background: everyone can choose their own, even without Settings.
+  // The button is added to the Home heading here, so core.js's Home markup stays untouched.
+  const showHome = RB.showHome;
+  RB.showHome = async (...args) => {
+    await showHome.apply(RB, args);
+    const head = $('#page-body .page-head');
+    if (!head || $('#home-bg')) return;
+    head.insertAdjacentHTML('beforeend', '<button type="button" id="home-bg">Background</button>');
+    $('#home-bg').addEventListener('click', () => RB.bgOpenMine());
+  };
+
   RB.bgOpenMine = async () => {
     if (!RB.bg.loaded) await RB.bgLoad();
-    if (!RB.bg.loaded) return RB.toast('Backgrounds are not set up yet. Ask a Director to run sql/12_background.sql.', true);
+    if (!RB.bg.loaded) return RB.toast('Backgrounds are not set up yet. Ask a Director to run sql/13_background.sql.', true);
     RB.bgPicker('mine');
   };
 })();

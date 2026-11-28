@@ -1,5 +1,5 @@
 // App background: own colour from Home, company picture from Settings, sign-in page.
-// Run against tests/mock-supabase.js on a fresh database with sql/01 to sql/12.
+// Run against tests/mock-supabase.js on a fresh database with sql/01 to sql/13.
 // Usage: node tests/e2e_background.js <screenshot dir>
 'use strict';
 const { chromium } = require('playwright');

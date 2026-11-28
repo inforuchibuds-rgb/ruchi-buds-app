@@ -4,8 +4,8 @@ You can change the colour or picture behind the screens. Forms, lists and button
 
 ## Install (once)
 
-1. Supabase → SQL Editor → New query → paste the whole of `sql/12_background.sql` → **Run**.
-2. Re-running `sql/01_core_users.sql` removes this file's rights. Whenever you re-run 01 (and the files after it), run 12 again at the end.
+1. Supabase → SQL Editor → New query → paste the whole of `sql/13_background.sql` → **Run**.
+2. Re-running `sql/01_core_users.sql` removes this file's rights. Whenever you re-run 01 (and the files after it), run 13 again at the end.
 
 Until the file is run, the app looks as before and Settings shows a note asking for it.
 

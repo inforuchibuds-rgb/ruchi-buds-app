@@ -1,5 +1,5 @@
--- Behaviour tests for 12_background.sql. Run against a throwaway database only,
--- after tests/supabase_stub.sql and sql/01 to sql/12.
+-- Behaviour tests for 13_background.sql. Run against a throwaway database only,
+-- after tests/supabase_stub.sql and sql/01 to sql/13.
 \set ON_ERROR_STOP 1
 set client_min_messages = warning;
 create or replace function public.t_err(p_sql text, p_like text) returns void language plpgsql as $$

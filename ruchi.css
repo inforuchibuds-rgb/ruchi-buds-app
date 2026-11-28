@@ -1,5 +1,5 @@
 /* =====================================================================
-   RUCHI BUDS APP · ruchi.css · Version 1.7 · 28-Nov-2026 (1.7: app background)
+   RUCHI BUDS APP · ruchi.css · Version 1.6 · 28-Nov-2026
    Brand colours and the spreadsheet-style look shared by every screen.
    ===================================================================== */
 :root {
@@ -219,6 +219,34 @@ body.privacy > *:not(#privacy) { filter: blur(18px); }
 .login-card h1 { text-align: center; }
 .login-card .links { text-align: center; margin-top: 1rem; font-size: .92rem; }
 
+/* ---------- app background (background.js) ----------
+   #rb-bg is a fixed layer behind everything. When a background is chosen the
+   body gets .has-bg (and .bg-light when it is a light one). Cards stay white;
+   the heading row, tabs and loose text get a light panel so they stay readable. */
+#rb-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+body.has-bg .login-wrap { background: transparent; }
+body.has-bg.bg-light .login-wrap .wordmark { background: var(--ruchi-red); padding: .6rem 1rem; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+body.has-bg .login-card { box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+body.has-bg .page-head, body.has-bg .tabs,
+body.has-bg #page-body :is(p, h2, h3):not(.card *, .modal *, .msg *, table *, .tabulator *, .tile *, .page-head *) {
+  background: rgba(255,255,255,.92); border-radius: var(--radius); padding: .5rem .75rem;
+}
+body.has-bg .tabs { padding: 0 .25rem; }
+body.has-bg .tile, body.has-bg .card { box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.bg-swatches { display: flex; flex-wrap: wrap; gap: .5rem; }
+.bg-sw { width: 2.75rem; height: 2.75rem; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid var(--line); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; font-size: .7rem; font-weight: 600; position: relative; }
+.bg-sw[aria-pressed="true"] { outline: 3px solid var(--ruchi-yellow); outline-offset: 2px; border-color: var(--brown); }
+.bg-sw-orig, .bg-sw-custom { width: auto; border-radius: 999px; padding: 0 .8rem; background: var(--white); color: var(--brown); }
+.bg-sw-orig span { white-space: nowrap; }
+.bg-sw-custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.bg-preview { border: 1px solid var(--line); border-radius: var(--radius); padding: .75rem; min-height: 9rem; display: flex; flex-direction: column; gap: .5rem; }
+.bg-prev-mark { align-self: flex-start; background: var(--ruchi-red); border-radius: 6px; padding: .25rem .5rem; }
+.bg-prev-mark img { height: 24px; display: block; }
+.bg-prev-head { align-self: flex-start; background: rgba(255,255,255,.92); border-radius: 6px; padding: .2rem .6rem; font-weight: 700; color: var(--ruchi-red-dark); }
+.bg-prev-card { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem .75rem; max-width: 18rem; }
+@media print { #rb-bg { display: none !important; } }
+
 /* ---------- purchases (module 3) ---------- */
 .diff { color: var(--error); font-weight: 700; }
 table.ticks td.diff { background: #FDECEC; color: var(--error); font-weight: 700; }
@@ -406,31 +434,3 @@ table.sf-lines td.n { text-align: right; white-space: nowrap; font-weight: 700; 
 .tile .count { background: var(--ruchi-red); color: #FFF; border-radius: 999px; font-size: .75rem; padding: .05rem .5rem; }
 .sh-photo { width: 64px; height: 48px; object-fit: cover; border-radius: 4px; display: block; background: var(--cream); }
 .sh-link { word-break: break-all; }
-
-/* ---------- app background (background.js) ----------
-   #rb-bg is a fixed layer behind everything. When a background is chosen the
-   body gets .has-bg (and .bg-light when it is a light one). Cards stay white;
-   the heading row, tabs and loose text get a light panel so they stay readable. */
-#rb-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
-body.has-bg .login-wrap { background: transparent; }
-body.has-bg.bg-light .login-wrap .wordmark { background: var(--ruchi-red); padding: .6rem 1rem; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
-body.has-bg .login-card { box-shadow: 0 6px 24px rgba(0,0,0,.18); }
-body.has-bg .page-head, body.has-bg .tabs,
-body.has-bg #page-body :is(p, h2, h3):not(.card *, .modal *, .msg *, table *, .tabulator *, .tile *, .page-head *) {
-  background: rgba(255,255,255,.92); border-radius: var(--radius); padding: .5rem .75rem;
-}
-body.has-bg .tabs { padding: 0 .25rem; }
-body.has-bg .tile, body.has-bg .card { box-shadow: 0 1px 4px rgba(0,0,0,.08); }
-.bg-swatches { display: flex; flex-wrap: wrap; gap: .5rem; }
-.bg-sw { width: 2.75rem; height: 2.75rem; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid var(--line); cursor: pointer;
-  display: inline-flex; align-items: center; justify-content: center; font-size: .7rem; font-weight: 600; position: relative; }
-.bg-sw[aria-pressed="true"] { outline: 3px solid var(--ruchi-yellow); outline-offset: 2px; border-color: var(--brown); }
-.bg-sw-orig, .bg-sw-custom { width: auto; border-radius: 999px; padding: 0 .8rem; background: var(--white); color: var(--brown); }
-.bg-sw-orig span { white-space: nowrap; }
-.bg-sw-custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
-.bg-preview { border: 1px solid var(--line); border-radius: var(--radius); padding: .75rem; min-height: 9rem; display: flex; flex-direction: column; gap: .5rem; }
-.bg-prev-mark { align-self: flex-start; background: var(--ruchi-red); border-radius: 6px; padding: .25rem .5rem; }
-.bg-prev-mark img { height: 24px; display: block; }
-.bg-prev-head { align-self: flex-start; background: rgba(255,255,255,.92); border-radius: 6px; padding: .2rem .6rem; font-weight: 700; color: var(--ruchi-red-dark); }
-.bg-prev-card { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem .75rem; max-width: 18rem; }
-@media print { #rb-bg { display: none !important; } }

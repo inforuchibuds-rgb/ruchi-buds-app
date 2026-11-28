@@ -1,6 +1,6 @@
 -- =====================================================================
 -- RUCHI BUDS APP · App background
--- File: 12_background.sql · Version 1.0 · 28-Nov-2026
+-- File: 13_background.sql · Version 1.0 · 28-Nov-2026
 --
 -- What this file sets up:
 --   The picture or colour behind the screens.
@@ -13,7 +13,7 @@
 --   behind them changes.
 --
 -- How to run: Supabase -> SQL Editor -> New query -> paste this whole
--- file -> Run. Run it after 01 to 11. It is safe to run again.
+-- file -> Run. Run it after the other numbered files. It is safe to run again.
 -- Re-running 01_core_users.sql removes this file's rights, so run this
 -- file again after any re-run of 01.
 -- =====================================================================
