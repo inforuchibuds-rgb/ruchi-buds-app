@@ -353,6 +353,12 @@
         const lots = ((await RB.rpc('rb_wip_lots', { p_as_of: RB.today() })) || []).filter((l) => l.expired && l.qty_base > 0);
         return lots.length ? [{ text: plural(lots.length, 'prepared batch', 'prepared batches') + ' past shelf life', href: '#/stock' }] : [];
       } },
+    { key: 'ddrates', label: 'Doubtful-debt % not entered yet', can: () => RB.has('power.doubtful_debt_rates') || RB.has('power.month_end'),
+      load: async () => {
+        const s = await RB.select('app_settings', 'doubtful_debt_rates_set_at', (q) => q.eq('id', 1).single());
+        return s && !s.doubtful_debt_rates_set_at
+          ? [{ text: 'Doubtful-debt % not entered yet. Enter the CA\'s rates', href: RB.has('power.doubtful_debt_rates') ? '#/settings' : '#/cash_bank' }] : [];
+      } },
     { key: 'backups', label: 'Backup warnings', can: () => RB.has('settings.view'),
       load: async () => {
         const rows = await RB.select('backup_log', 'at,kind,status', (q) => q.in('kind', ['nightly', 'manual']).order('at', { ascending: false }).limit(20));

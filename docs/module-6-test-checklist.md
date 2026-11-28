@@ -51,6 +51,13 @@ Tick each line on the real app before signing off module 6. You need DS's login 
 - [ ] **Set-up → Change the method (Director)**: refused without a reason. With a reason, the method changes. Change it back to Kg produced.
 - [ ] **Accounts → Trial balance**: Cash in hand (10010110) and Bank account 1 (10010205) equal the closing balances on the Cash and bank tab. Partners' Capital (50010130) equals the Partners tab.
 
+## C2. Doubtful-debt rates
+
+- [ ] Before any rates are saved, the yellow running line shows *Doubtful-debt % not entered yet*, and Step 2 shows a red reminder.
+- [ ] Step 2: **Post the provision** is greyed out until the rates are checked.
+- [ ] As FC or Director: **Fill suggested rates** gives 0, 0, 0, 10, 50, 100. Clear one box (blank = 0%) and press **Save new rates and use them**. The reminder goes and Post works.
+- [ ] Settings shows who saved the rates and when. As an Accountant the rate boxes are greyed out.
+
 ## D. As a Manager (test user moved to Manager)
 
 - [ ] Can enter an expense, a transfer and a cash count.
