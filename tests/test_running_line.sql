@@ -1,5 +1,5 @@
--- Behaviour tests for 12_running_line.sql. Run against a throwaway database only,
--- after supabase_stub.sql and sql/01 to sql/12.
+-- Behaviour tests for 14_running_line.sql. Run against a throwaway database only,
+-- after supabase_stub.sql and sql/01 to sql/14.
 \set ON_ERROR_STOP 1
 set client_min_messages = warning;
 create or replace function public.t_err(p_sql text, p_like text) returns void language plpgsql as $$
@@ -87,6 +87,6 @@ select t_err($$select rb_save_ticker_message('{"id":999999,"message":"x"}')$$, '
 reset role;
 
 -- 6. Running the file again keeps the messages.
-\i ../sql/12_running_line.sql
-select t_ok(t_count() = 4, 'A re-run of sql/12 keeps the messages');
+\i ../sql/14_running_line.sql
+select t_ok(t_count() = 4, 'A re-run of sql/14 keeps the messages');
 \echo 'ALL RUNNING LINE TESTS PASSED'

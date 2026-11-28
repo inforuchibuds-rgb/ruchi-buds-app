@@ -2,12 +2,12 @@
 
 Version 1.3 · 28-Nov-2026
 
-**New in 1.3:** the running line settings have moved off the yellow strip (no more ⚙) into the menu under your initials, and Directors and the FC can now write the company's own messages on the running line. To switch this on, run `sql/12_running_line.sql` once in the Supabase SQL Editor (it is safe to run again), then reload the app. The other files do not need to be run again for this. Whenever you run all the files again later, run `12_running_line.sql` last, because file 01 resets who may use each database function.
+**New in 1.3:** the running line settings have moved off the yellow strip (no more ⚙) into the menu under your initials, and Directors and the FC can now write the company's own messages on the running line. To switch this on, run `sql/14_running_line.sql` once in the Supabase SQL Editor (it is safe to run again), then reload the app. The other files do not need to be run again for this. Whenever you run all the files again later, run `14_running_line.sql` last, because file 01 resets who may use each database function.
 
 ## How to install
 
 1. Merge the pull request.
-2. In Supabase **SQL Editor**, run these files again, one after the other, in this order: `01_core_users.sql`, `02_masters.sql`, `03_purchases.sql`, `04_stock_production.sql`, `05_sales_invoices.sql`, `06_cash_bank.sql`, `07_loans_leases.sql`, `08_reports.sql`, `09_backup.sql`, `10_shop.sql` (and `11_fallback.sql` if you have installed the emergency fallback), then `12_running_line.sql`. Each should end with **Success. No rows returned**. File 01 adds the automatic sign-out setting, and file 08 adds Quick search. The other files must follow because each one puts back its own rules after the earlier file. If `10_shop.sql` is left out, the online shop page and the Online shop orders screen stop working.
+2. In Supabase **SQL Editor**, run these files again, one after the other, in this order: `01_core_users.sql`, `02_masters.sql`, `03_purchases.sql`, `04_stock_production.sql`, `05_sales_invoices.sql`, `06_cash_bank.sql`, `07_loans_leases.sql`, `08_reports.sql`, `09_backup.sql`, `10_shop.sql` (and `11_fallback.sql` if you have installed the emergency fallback), then `13_background.sql`, then `14_running_line.sql`. Each should end with **Success. No rows returned**. File 01 adds the automatic sign-out setting, and file 08 adds Quick search. The other files must follow because each one puts back its own rules after the earlier file. If `10_shop.sql` is left out, the online shop page and the Online shop orders screen stop working.
 3. Reload the app. On a computer press **Ctrl + Shift + R**. On a phone close the app fully and open it again.
 
 The buttons work as soon as the app is reloaded. Quick search and the sign-out setting need step 2.
@@ -56,7 +56,7 @@ The yellow strip under the top bar is a running line. It can show:
 
 Directors and the FC have every right, so they see every notice. The Accountant and other users see the notices their category's ticks allow (Users → Categories and access).
 
-**Choosing what you see.** Tap your initials at the top right (for example **DS ▾**) and choose **Running line**. People who can open Settings also find it under **Settings → Running line → Choose what I see**. Untick any notice you do not want, or untick **Show the running line** to hide the strip altogether. The choice is kept on that phone or computer, for that user. The same menu under your initials also has **Change my password**.
+**Choosing what you see.** Tap your initials at the top right (for example **DS ▾**) and choose **Running line**. People who can open Settings also find it under **Settings → Running line → Choose what I see**. Untick any notice you do not want, or untick **Show the running line** to hide the strip altogether. The choice is kept on that phone or computer, for that user. The same menu under your initials also has **Change my password**, and on a phone it also holds **Sign out**, so the top bar fits the screen.
 
 **Company messages.** Directors and the FC (and anyone given the new **Company messages** right in Users → Categories and access) write these in **Settings → Running line**. Press **+ Add a message** and fill in:
 

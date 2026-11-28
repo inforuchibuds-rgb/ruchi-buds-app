@@ -19,12 +19,15 @@ Operations and accounts for Ruchi Buds (entity E002): purchases, stock, producti
 | 9 | Backup and restore | `sql/09_backup.sql` | `backup.js`, `apps-script/Code.gs` (restore and restore drill) | Signed off |
 | 10 | Online shop | `sql/10_shop.sql` | `shop.html`, `shopfront.js` (public shop), `shop.js` (orders), `apps-script/Code.gs` (email alerts) | Signed off |
 | 11 | Emergency workbook and fallback app (for when the app is down) | `sql/11_fallback.sql` | `apps-script/Fallback.gs`, `apps-script/Fallback.html` | Built, awaiting sign-off |
-| – | Running line: company messages | `sql/12_running_line.sql` | `runningline.js` (Settings → Running line), `core.js` (the strip) | Built, awaiting test |
+| – | Training copy (practise at any time, in a second Supabase project) | `sql/12_training.sql` (both projects) | `training.js`, `apps-script/Code.gs` (hourly user copy) | Built, awaiting sign-off |
+| – | Running line: company messages | `sql/14_running_line.sql` | `runningline.js` (Settings → Running line), `core.js` (the strip) | Built, awaiting test |
 
 ## Setting up and testing
 
 - [Go-live checklist](docs/go-live-checklist.md): every step for the day the app goes live, in order
 - [Buttons on every screen (Back, Home, Close, Hide, Refresh, Print, Excel, Help, Search, automatic sign-out)](docs/app-buttons.md)
+- [Super users: who can see Users and privileges](docs/super-users-guide.md)
+- [App background (company colour or picture, and each person's own)](docs/background-guide.md): `sql/13_background.sql`, `background.js`
 - [Module 1 setup guide](docs/module-1-setup-guide.md)
 - [Module 1 test checklist](docs/module-1-test-checklist.md)
 - [Module 2 setup guide](docs/module-2-setup-guide.md)
@@ -47,6 +50,8 @@ Operations and accounts for Ruchi Buds (entity E002): purchases, stock, producti
 - [Module 10 test checklist](docs/module-10-test-checklist.md)
 - [Emergency workbook and fallback app setup guide](docs/fallback-setup-guide.md)
 - [Emergency workbook and fallback app test checklist](docs/fallback-test-checklist.md)
+- [Training copy setup guide](docs/training-copy-setup-guide.md)
+- [Training copy test checklist](docs/training-copy-test-checklist.md)
 
 Run the SQL files in number order. If an earlier file is ever run again, run every later file again straight after it.
 
@@ -60,4 +65,4 @@ Run the SQL files in number order. If an earlier file is ever run again, run eve
 
 ## For developers
 
-`tests/` holds a Supabase stand-in (`supabase_stub.sql`), SQL behaviour tests (`test_core.sql`, `test_masters.sql`, `test_purchases.sql`, `test_stock.sql`, `test_sales.sql`, `test_cashbank.sql`, `test_loans.sql`, `test_reports.sql`, `test_backup.sql`, `test_shop.sql`, `test_fallback.sql`, `test_running_line.sql`), a local mock of the Supabase API (`mock-supabase.js`) and Playwright walk-throughs (`e2e.js`, `e2e_running_line.js`, `e2e_masters.js`, `e2e_purchases.js`, `e2e_stock.js`, `e2e_sales.js`, `e2e_cashbank.js`, `e2e_loans.js`, `e2e_reports.js`, `e2e_backup.js`, `e2e_shop.js`, `e2e_share.js`, and `e2e_fallback.js`, which runs the Apps Script with the Google services simulated by `gas-mock.js`). Run them against a throwaway local Postgres only. Third-party libraries are copied into `vendor/` (supabase-js 2.119.0, Tabulator 6.3.1, SheetJS 0.18.5, qrcode-generator 2.0.4) so the app doesn't depend on a CDN; their licences are alongside.
+`tests/` holds a Supabase stand-in (`supabase_stub.sql`), SQL behaviour tests (`test_core.sql`, `test_masters.sql`, `test_purchases.sql`, `test_stock.sql`, `test_sales.sql`, `test_cashbank.sql`, `test_loans.sql`, `test_reports.sql`, `test_backup.sql`, `test_shop.sql`, `test_fallback.sql`, `test_training_live.sql` + `test_training.sql`, `test_running_line.sql`), a local mock of the Supabase API (`mock-supabase.js`) and Playwright walk-throughs (`e2e.js`, `e2e_running_line.js`, `e2e_masters.js`, `e2e_purchases.js`, `e2e_stock.js`, `e2e_sales.js`, `e2e_cashbank.js`, `e2e_loans.js`, `e2e_reports.js`, `e2e_backup.js`, `e2e_shop.js`, `e2e_share.js`, and `e2e_fallback.js`, which runs the Apps Script with the Google services simulated by `gas-mock.js`, and `e2e_training.js` with two mocks: the real one started with `TRAINING_URL=http://127.0.0.1:8788`, the training copy on port 8788). Run them against a throwaway local Postgres only. Third-party libraries are copied into `vendor/` (supabase-js 2.119.0, Tabulator 6.3.1, SheetJS 0.18.5, qrcode-generator 2.0.4) so the app doesn't depend on a CDN; their licences are alongside.

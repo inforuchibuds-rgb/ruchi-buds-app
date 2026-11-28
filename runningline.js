@@ -1,6 +1,6 @@
 // RUCHI BUDS APP · runningline.js · Version 1.0 · 28-Nov-2026
 // Settings → Running line: each person's own choice, and the company messages that
-// Directors and the FC write for the yellow strip (needs sql/12_running_line.sql).
+// Directors and the FC write for the yellow strip (needs sql/14_running_line.sql).
 (function () {
   'use strict';
   const { $, $$ } = RB;
@@ -40,7 +40,7 @@
         RB.select('ticker_messages', '*', (q) => q.order('starts_on', { ascending: false }).order('id', { ascending: false })),
         RB.select('user_categories', 'id,name', (q) => q.order('id'))]);
     } catch (e) {
-      list.innerHTML = '<div class="msg error">' + esc(/ticker_messages/.test(e.message) ? 'Run sql/12_running_line.sql in Supabase to switch on company messages.' : e.message) + '</div>';
+      list.innerHTML = '<div class="msg error">' + esc(/ticker_messages/.test(e.message) ? 'Run sql/14_running_line.sql in Supabase to switch on company messages.' : e.message) + '</div>';
       return;
     }
     const who = (m) => (m.audience && m.audience.length ? m.audience.map((id) => (cats.find((c) => c.id === id) || {}).name || '?').join(', ') : 'Everyone');

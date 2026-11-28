@@ -141,7 +141,9 @@
       // ---- demo
       '<section class="card" id="st-demo"></section>' +
       // ---- backups
-      '<section class="card" id="st-backup"></section>';
+      '<section class="card" id="st-backup"></section>' +
+      // ---- background: company and own (background.js, sql/13)
+      '<section class="card" id="st-bg"></section>';
 
     // partners editor
     // Each partner keeps their number (id), so their capital and current accounts stay linked when names change.
@@ -254,6 +256,7 @@
     drawGoLive($('#st-golive', body), s);
     drawDemo($('#st-demo', body));
     drawBackup($('#st-backup', body));
+    if (RB.bgSettingsCard) RB.bgSettingsCard($('#st-bg', body));
   };
 
   // ---------- training mode and go-live ----------

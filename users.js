@@ -1,5 +1,7 @@
 // =====================================================================
-// RUCHI BUDS APP · users.js · Version 1.2 · 27-Nov-2026 (1.2: send the sign-in steps by WhatsApp or email)
+// RUCHI BUDS APP · users.js · Version 1.3 · 29-Nov-2026
+// 1.2: send the sign-in steps by WhatsApp or email.
+// 1.3: super users, and switching Users and privileges off for chosen Directors / FC.
 // Users, categories with the screen x action tick grid, per-user ticks,
 // password resets and unlocks, and the audit log screen.
 // =====================================================================
@@ -16,6 +18,10 @@
       'After that, sign in with the same email and password.',
   });
   const STATUS = { active: 'Active', invited: 'Invited', locked: 'Locked', inactive: 'Switched off' };
+  const isSuper = () => !!(RB.profile && RB.profile.is_super_user);
+  // Small labels after a name: super user, or Users and privileges switched off.
+  const accessBadges = (u) => (u.is_super_user ? ' ' + RB.badge('super', 'Super user') : '') +
+    (u.users_access_off && !u.is_super_user ? ' ' + RB.badge('inactive', 'No Users access') : '');
 
   async function loadCatalogue() {
     const [screens, powers, categories, access] = await Promise.all([
@@ -36,12 +42,13 @@
   RB.screens.users = async (body) => {
     const tabs = [['list', 'Users'], ['cats', 'Categories and access']];
     if (RB.has('power.reset_passwords')) tabs.push(['resets', 'Password approvals']);
+    tabs.push(['supers', 'Super users']);
     body.innerHTML = '<div class="tabs">' + tabs.map(([k, t]) => '<button data-tab="' + k + '">' + t + '</button>').join('') + '</div><div id="tab-body"></div>';
     const show = async (k) => {
       $$('.tabs button', body).forEach((b) => b.classList.toggle('on', b.dataset.tab === k));
       const tb = $('#tab-body', body);
       tb.innerHTML = '<p class="muted">Loading…</p>';
-      try { await ({ list: usersTab, cats: categoriesTab, resets: resetsTab })[k](tb); }
+      try { await ({ list: usersTab, cats: categoriesTab, resets: resetsTab, supers: superTab })[k](tb); }
       catch (e) { tb.innerHTML = '<div class="msg error">' + esc(e.message) + '</div>'; }
     };
     $$('.tabs button', body).forEach((b) => b.addEventListener('click', () => show(b.dataset.tab)));
@@ -61,7 +68,7 @@
       '<p class="muted">Tap a person to see or change their details and access.</p><div id="u-grid"></div>';
     const rows = users.map((u) => Object.assign({}, u, { category: catName[u.category_id] }));
     const grid = RB.grid($('#u-grid', tb), [
-      { title: 'Name', field: 'full_name', formatter: (c) => esc(c.getValue()) + RB.demoBadge(c.getRow().getData()), minWidth: 170 },
+      { title: 'Name', field: 'full_name', formatter: (c) => esc(c.getValue()) + RB.demoBadge(c.getRow().getData()) + accessBadges(c.getRow().getData()), minWidth: 170 },
       { title: 'Short', field: 'short_name', width: 80 },
       { title: 'Email', field: 'email' },
       { title: 'Category', field: 'category' },
@@ -121,8 +128,11 @@
     const c = cat.categories.find((x) => x.id === u.category_id) || {};
     const canEdit = RB.has('users.edit') && !self;
     const lp = RB.has('power.manage_access');
-    const m = RB.modal('<h2>' + esc(u.full_name) + RB.demoBadge(u) + ' ' + RB.badge(u.status, STATUS[u.status]) + '</h2>' +
+    const sup = isSuper() && c.is_protected;
+    const m = RB.modal('<h2>' + esc(u.full_name) + RB.demoBadge(u) + ' ' + RB.badge(u.status, STATUS[u.status]) + accessBadges(u) + '</h2>' +
       '<div id="um-msg"></div>' +
+      (u.is_super_user ? '<div class="msg info">Super user: always has full access. Only a super user can change which Directors and FC may see Users and privileges.</div>' : '') +
+      (c.is_protected && u.users_access_off && !u.is_super_user ? '<div class="msg info">A super user has switched off Users and privileges for this person. They keep every other right.</div>' : '') +
       (u.status === 'locked' ? '<div class="msg error">Locked since ' + RB.fmtDateTime(u.locked_at) + ': ' + esc(u.locked_reason || '') + '</div>' : '') +
       (u.status === 'invited' ? '<div class="msg info">Has not set up a password yet.' + (u.is_demo ? ' DEMO users are examples and cannot sign in.' :
         ' Send them the sign-in steps again:<div class="actions" style="margin:.5rem 0 0">' + RB.shareButtons(signInSteps(u.full_name, u.email, u.phone)) + '</div>') + '</div>' : '') +
@@ -143,6 +153,11 @@
       (canEdit && u.status !== 'inactive' && u.status !== 'invited' ? '<button class="danger" id="um-off">Switch off</button>' : '') +
       (canEdit && u.status === 'inactive' ? '<button id="um-on">Switch back on</button>' : '') +
       (canEdit && u.status === 'invited' ? '<button class="danger" id="um-del">Delete invitation</button>' : '') +
+      (sup && !self && !u.is_super_user ? (u.users_access_off
+        ? '<button id="um-ua-on">Let them see Users and privileges</button>'
+        : '<button id="um-ua-off">Stop them seeing Users and privileges</button>') : '') +
+      (sup && !u.is_super_user && (u.status === 'active' || u.status === 'invited') ? '<button id="um-su-add">Make super user</button>' : '') +
+      (sup && !self && u.is_super_user ? '<button class="danger" id="um-su-del">Remove super-user mark</button>' : '') +
       '<button data-close>Close</button></div>', { wide: true });
     const msg = (t, ok) => { $('#um-msg', m.el).innerHTML = '<div class="msg ' + (ok ? 'ok' : 'error') + '">' + t + '</div>'; };
     const run = async (fn, okText) => {
@@ -154,6 +169,27 @@
       p_phone: $('#um-phone', m.el).value, p_category: Number($('#um-cat', m.el).value),
       p_learning_phase_end: $('#um-lp', m.el).value || null,
     }), 'Saved'));
+    on('#um-ua-off', async () => {
+      if (await RB.confirm('Stop ' + u.full_name + ' seeing Users and privileges?',
+        'They will not see the Users screen, the tick grid or user lines in the Audit log, and cannot add users, change ticks, unlock or give temporary passwords. Everything else stays as it is. You can switch it back on at any time.'))
+        run(() => RB.rpc('rb_set_users_screen_access', { p_user: u.id, p_allowed: false }), 'Users and privileges switched off for ' + u.full_name);
+    });
+    on('#um-ua-on', () => run(() => RB.rpc('rb_set_users_screen_access', { p_user: u.id, p_allowed: true }), 'Users and privileges switched back on'));
+    on('#um-su-add', async () => {
+      if (await RB.confirm('Make ' + u.full_name + ' a super user?',
+        'A super user always has full access and decides which Directors and FC may see Users and privileges. If there are already two or more super users, another super user must approve this.')) {
+        try {
+          const res = await RB.rpc('rb_request_super_user', { p_user: u.id, p_make: true });
+          RB.toast(res === 'pending' ? 'Waiting for another super user to approve (Super users tab)' : u.full_name + ' is now a super user');
+          m.close(); refresh();
+        } catch (e) { msg(esc(e.message)); }
+      }
+    });
+    on('#um-su-del', async () => {
+      if (await RB.confirm('Remove the super-user mark from ' + u.full_name + '?',
+        'They stay a ' + (c.name || 'Director') + '. Another super user (or ' + u.full_name + ' themselves) must approve this on the Super users tab.'))
+        run(() => RB.rpc('rb_request_super_user', { p_user: u.id, p_make: false }), 'Sent for approval');
+    });
     on('#um-unlock', () => run(() => RB.rpc('rb_unlock_user', { p_user: u.id }), 'Unlocked'));
     on('#um-off', async () => {
       if (await RB.confirm('Switch off ' + u.full_name + '?', 'They will not be able to use the app. Their past entries stay. You can switch them back on later.'))
@@ -167,7 +203,8 @@
     on('#um-reset', () => {
       const pw = randomPassword();
       const r = RB.modal('<h2>Temporary password for ' + esc(u.full_name) + '</h2>' +
-        (c.is_protected ? '<div class="msg info">This is a ' + esc(c.name) + ' account, so a second Director or the FC must approve before it works.</div>' : '') +
+        (c.is_protected ? '<div class="msg info">This is a ' + esc(c.name) + ' account, so a second Director or the FC must approve before it works.' +
+          (u.is_super_user ? ' They are a super user, so the approver must be another super user.' : '') + '</div>' : '') +
         '<div class="field"><label>Temporary password</label><input id="rp-pw" value="' + pw + '"><div class="hint">Tell it to them in person or by phone. They must choose their own password when they next sign in.</div></div>' +
         '<div id="rp-msg"></div><div class="actions"><button class="primary" id="rp-go">Set temporary password</button><button data-close>Cancel</button></div>');
       $('#rp-go', r.el).addEventListener('click', async () => {
@@ -346,7 +383,7 @@
     ]);
     const name = Object.fromEntries(users.map((u) => [u.id, u.full_name]));
     const me = RB.profile.id;
-    tb.innerHTML = '<p class="muted">A temporary password for a Director or the FC only works after a second Director or the FC approves it here.</p>' +
+    tb.innerHTML = '<p class="muted">A temporary password for a Director or the FC only works after a second Director or the FC approves it here. For a super user, the approver must be another super user.</p>' +
       (reqs.length ? '<div class="grid-wrap"><table class="ticks"><thead><tr><th>For</th><th>Asked by</th><th>When</th><th>Status</th><th></th></tr></thead><tbody>' +
         reqs.map((r) => '<tr><td>' + esc(name[r.target_user_id]) + '</td><td>' + esc(name[r.requested_by]) + '</td><td>' + RB.fmtDateTime(r.requested_at) +
           '</td><td>' + esc(r.status) + (r.decided_by ? ' by ' + esc(name[r.decided_by]) : '') + '</td><td>' +
@@ -362,12 +399,47 @@
     }));
   }
 
+  // ---------- super users ----------
+  async function superTab(tb) {
+    const [users, reqs, cats] = await Promise.all([
+      RB.select('app_users', 'id,full_name,status,is_super_user,users_access_off,category_id', (q) => q.order('full_name')),
+      RB.select('super_user_requests', '*', (q) => q.order('requested_at', { ascending: false }).limit(50)),
+      RB.select('user_categories', 'id,name,is_protected'),
+    ]);
+    const prot = new Set(cats.filter((c) => c.is_protected).map((c) => c.id));
+    const name = Object.fromEntries(users.map((u) => [u.id, u.full_name]));
+    const me = RB.profile.id, sup = isSuper();
+    const supers = users.filter((u) => u.is_super_user);
+    const off = users.filter((u) => prot.has(u.category_id) && u.users_access_off && !u.is_super_user);
+    tb.innerHTML =
+      '<p class="muted">Super users are Directors or the FC who always keep full access. Only they can stop a Director or the FC seeing Users and privileges: open the person on the Users tab. ' +
+      'There is always at least one super user. Two or more is safer, so one can approve the other&#39;s password reset.</p>' +
+      '<h3>Super users</h3><p>' + (supers.length ? supers.map((u) => esc(u.full_name) + (u.status !== 'active' ? ' <span class="muted">(' + esc(STATUS[u.status]) + ')</span>' : '')).join(', ') : 'None yet') + '</p>' +
+      (supers.length < 2 ? '<div class="msg info">There is only one super user. If that login is ever lost, follow "If the only super user is locked out" in docs/super-users-guide.md.</div>' : '') +
+      '<h3>Directors and FC without Users and privileges</h3><p>' + (off.length ? off.map((u) => esc(u.full_name)).join(', ') : 'None') + '</p>' +
+      '<h3>Requests</h3>' +
+      (reqs.length ? '<div class="grid-wrap"><table class="ticks"><thead><tr><th>Change</th><th>Asked by</th><th>When</th><th>Status</th><th></th></tr></thead><tbody>' +
+        reqs.map((r) => '<tr><td>' + (r.make ? 'Make super user: ' : 'Remove mark: ') + esc(name[r.target_user_id]) + '</td><td>' + esc(name[r.requested_by]) + '</td><td>' + RB.fmtDateTime(r.requested_at) +
+          '</td><td>' + esc(r.status) + (r.decided_by ? ' by ' + esc(name[r.decided_by]) : '') + '</td><td>' +
+          (r.status !== 'pending' || !sup ? '' : r.requested_by === me
+            ? '<button data-no="' + r.id + '">Cancel</button>'
+            : '<button class="primary" data-ok="' + r.id + '">Approve</button> <button data-no="' + r.id + '">Reject</button>') + '</td></tr>').join('') +
+        '</tbody></table></div>' : '<p>No requests.</p>');
+    $$('[data-ok],[data-no]', tb).forEach((b) => b.addEventListener('click', async () => {
+      try {
+        await RB.rpc('rb_decide_super_user', { p_request: Number(b.dataset.ok || b.dataset.no), p_approve: !!b.dataset.ok });
+        RB.toast(b.dataset.ok ? 'Approved' : 'Done'); superTab(tb);
+      } catch (e) { RB.toast(e.message, true); }
+    }));
+  }
+
   // ===================================================================
   // Audit log screen
   // ===================================================================
   const TABLE_NAMES = {
     app_users: 'Users', user_categories: 'Categories', category_access: 'Access grid',
     user_access_overrides: 'Per-user ticks', app_settings: 'Settings', password_reset_requests: 'Password resets',
+    super_user_requests: 'Super-user requests',
     // module 2
     units: 'Units', items: 'Items', pack_types: 'Pack types', product_packs: 'Product packs', customers: 'Customers',
     suppliers: 'Suppliers', departments: 'Departments', dept_events: 'Department renames and merges', accounts: 'Chart of accounts',
@@ -375,7 +447,7 @@
   };
   const ACTION_NAMES = {
     INSERT: 'Added', UPDATE: 'Changed', DELETE: 'Deleted', LOGIN: 'Signed in', LOGIN_FAILED: 'Wrong password',
-    PASSWORD_RESET: 'Password reset', PASSWORD_CHANGED: 'Changed own password', REMOVE_DEMO: 'Removed demo data',
+    PASSWORD_RESET: 'Password reset', PASSWORD_CHANGED: 'Changed own password', SUPER_USER_ADDED: 'Made super user', REMOVE_DEMO: 'Removed demo data',
     POST_JOURNAL: 'Posted journal', REVERSE_JOURNAL: 'Reversed journal', REVERSE_AND_COPY: 'Reversed and copied journal (to correct)', DELETE_DRAFT: 'Deleted draft journal', IMPORT_COA: 'Imported chart of accounts',
   };
 

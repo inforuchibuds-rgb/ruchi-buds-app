@@ -1,5 +1,5 @@
 // Running line: choices in the menu under your initials (no ⚙ on the strip) and company messages.
-// Run against tests/mock-supabase.js on a fresh database with sql/01 to sql/12.
+// Run against tests/mock-supabase.js on a fresh database with sql/01 to sql/14.
 // Usage: node tests/e2e_running_line.js <screenshot dir>
 'use strict';
 const { chromium } = require('playwright');
@@ -79,7 +79,13 @@ const BASE = 'http://localhost:8787/';
   const box = await ph.locator('#me-menu').boundingBox();
   await shot('r07-phone-menu', ph);
   if (box.x < 0 || box.x + box.width > 390) throw new Error('Menu spills off a phone screen: ' + JSON.stringify(box));
-  step('On a phone the menu fits on screen');
+  const fit = await ph.evaluate(() => { const h = document.querySelector('header.banner'); return h.scrollWidth <= h.clientWidth; });
+  if (!fit) throw new Error('Top bar is wider than a phone screen');
+  if (await ph.locator('#btn-signout').isVisible()) throw new Error('On a phone, Sign out should be in the menu');
+  if (!(await ph.locator('#me-menu .me-signout').isVisible())) throw new Error('Sign out missing from the phone menu');
+  if (await page.locator('#me-menu .me-signout').count() && await page.evaluate(() => getComputedStyle(document.querySelector('#me-menu .me-signout')).display) !== 'none') throw new Error('Computer menu should not repeat Sign out');
+  await ph.click('#me-menu .me-signout'); await ph.getByText('Sign in').first().waitFor();
+  step('On a phone the top bar fits, the menu fits on screen, and Sign out is in the menu');
 
   if (errors.length) throw new Error(errors.join('\n'));
   await browser.close();

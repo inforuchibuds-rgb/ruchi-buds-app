@@ -14,7 +14,7 @@ Only a Director or the FC can do steps 6 to 9.
 ## 1. Install the latest version (about 15 minutes)
 
 - [ ] Merge any pull requests that are waiting.
-- [ ] In Supabase **SQL Editor**, run every SQL file again, one after the other, in number order: `01_core_users.sql` to `10_shop.sql`, then `11_fallback.sql` if you have installed the emergency fallback, then `12_running_line.sql`. Each should end with **Success. No rows returned**.
+- [ ] In Supabase **SQL Editor**, run every SQL file again, one after the other, in number order: `01_core_users.sql` to `10_shop.sql`, then `11_fallback.sql` if you have installed the emergency fallback, then `13_background.sql`, then `14_running_line.sql`. Each should end with **Success. No rows returned**.
 - [ ] Reload the app. On a computer press **Ctrl + Shift + R**. On a phone close the app fully and open it again.
 
 ## 2. Settings that must be right before go-live

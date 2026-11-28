@@ -216,6 +216,7 @@
         : '<a href="#" id="to-first">First time here? Set up your password</a><br><br>' +
           '<span class="muted">Forgot your password? Ask a Director or the FC for a temporary one.</span>') +
       '</div></form></div>';
+    if (RB.bgApply) { RB.bgApply('login'); RB.bgLoadPublic(); }  // company background (background.js)
     const sw = $(first ? '#to-signin' : '#to-first');
     sw.addEventListener('click', (e) => { e.preventDefault(); RB.showLogin(first ? 'signin' : 'firsttime'); });
     $('#login-form').addEventListener('submit', async (e) => {
@@ -247,6 +248,7 @@
   RB.signOut = async (message) => {
     await RB.sb.auth.signOut();
     RB.profile = null; RB.cache = { brand: RB.cache.brand };
+    if (RB.bg) Object.assign(RB.bg, { mine: null, canCompany: false, loaded: false });
     $('#toast').classList.add('hidden');
     location.hash = '';
     RB.showLogin('signin', message);
@@ -260,6 +262,7 @@
     if (p.status === 'locked') return RB.signOut('Your account is <b>locked</b> after too many wrong passwords. Ask a Director, the FC or the Accountant to unlock it.');
     if (p.status === 'inactive') return RB.signOut('Your account is switched off. Ask a Director or the FC.');
     RB.profile = p;
+    if (RB.bgLoad) await RB.bgLoad();  // company and own background (background.js)
     try {
       const s = await RB.select('app_settings', 'wordmark_url,firm_name,training_mode,go_live_date', (q) => q.eq('id', 1).single());
       RB.cache.settings = s;
@@ -281,7 +284,8 @@
       RB.esc(p.short_name || p.full_name) + ' <span aria-hidden="true">▾</span><small>' + RB.esc(p.category) + '</small></button>' +
       '<div id="me-menu" class="me-menu" role="menu" hidden>' +
       '<button type="button" role="menuitem" data-me="ticker">Running line</button>' +
-      '<a role="menuitem" href="#/password">Change my password</a></div></div>' +
+      '<a role="menuitem" href="#/password">Change my password</a>' +
+      '<button type="button" role="menuitem" data-me="signout" class="me-signout">Sign out</button></div></div>' +
       '<button id="btn-search" type="button" title="Find an invoice, purchase, journal, customer or supplier (Ctrl+K)">🔍 <span class="lbl">Search</span></button>' +
       '<button id="btn-hide" type="button" title="Hide the screen (Ctrl+Shift+H)">🙈 <span class="lbl">Hide</span></button>' +
       '<button id="btn-signout" type="button">Sign out</button></header>' +
@@ -296,6 +300,7 @@
         '<button type="button" id="pg-help" title="Help for this screen" aria-label="Help">?<span class="lbl"> Help</span></button></div>' +
         '<div id="page-tools" class="actions"></div></div>') +
       '<div id="page-body"></div></main>';
+    if (RB.bgApply) RB.bgApply('app');
     $('#btn-signout').addEventListener('click', () => RB.signOut());
     $('#btn-hide').addEventListener('click', () => RB.privacy(true));
     $('#btn-search').addEventListener('click', () => RB.search());
@@ -325,7 +330,7 @@
   RB.tickerSources = [
     { key: 'training', label: 'Training mode notice', can: () => !!(RB.cache.settings || {}).training_mode,
       load: async () => [{ text: 'Training mode: entries made now are cleared at go-live' }] },
-    // The firm's own messages, written by Directors and the FC in Settings, Running line (sql/12).
+    // The firm's own messages, written by Directors and the FC in Settings, Running line (sql/14).
     { key: 'company', label: 'Company messages', can: () => true,
       load: async () => ((await RB.rpc('rb_ticker_messages_now')) || []).map((m) => ({ text: m.message, href: m.link, must: m.must_show })) },
     { key: 'takeon', label: 'Opening balances not yet cleared', can: () => RB.has('accounts.view') && !!RB.cache.settings && !RB.cache.settings.training_mode,
@@ -451,6 +456,7 @@
       const it = e.target.closest('[role=menuitem]'); if (!it) return;
       show(false);
       if (it.dataset.me === 'ticker') RB.tickerSettings();
+      if (it.dataset.me === 'signout') RB.signOut();
     });
     menu.addEventListener('keydown', (e) => {
       const items = $$('[role=menuitem]', menu), i = items.indexOf(document.activeElement);
@@ -627,6 +633,7 @@
   RB.showChangePassword = (forced) => {
     const body = forced ? (function () {
       $('#app').innerHTML = '<div class="login-wrap"><img class="wordmark" src="assets/wordmark.png" alt="Ruchi Buds"><div class="login-card" id="pw-card"></div></div>';
+      if (RB.bgApply) RB.bgApply('app');
       return $('#pw-card');
     })() : RB.frame('Change my password');
     body.innerHTML =
