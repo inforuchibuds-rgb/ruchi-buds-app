@@ -1,6 +1,6 @@
 /**
  * =====================================================================
- * RUCHI BUDS APP · Code.gs · Version 1.3 · 27-Nov-2026
+ * RUCHI BUDS APP · Code.gs · Version 1.4 · 28-Nov-2026 (1.4: training copy)
  * One Google Apps Script for:
  *   - nightlyBackup(): copies every table to a dated folder in Google
  *     Drive ("Ruchi Buds Backups/2026-11-26") and keeps the last 30 days.
@@ -16,6 +16,11 @@
  *   - restoreDrill(): reloads last night's backup into a separate TEST
  *     copy of the database and checks every table, without touching the
  *     live data.
+ *   - syncTrainingUsers(): every hour, copies the users and categories
+ *     of the real app into the TRAINING copy (the TEST project), so new
+ *     staff can practise there at once. keepAwake() also keeps the
+ *     training copy awake, and restoreDrill() puts the training data
+ *     back straight after its check.
  *   - shopAlerts(): every 5 minutes, emails the staff chosen in the app
  *     (Online shop orders -> Shop set-up -> Alerts) about new paid and
  *     cash-on-delivery orders and UPI payments to check. Their phone's
@@ -31,8 +36,8 @@
  *   RESTORE_DAY           optional: the Drive backup to load, as 2026-11-26.
  *                         Left out, stageLatestBackup loads the newest.
  *   TEST_SUPABASE_URL, TEST_SUPABASE_SERVICE_KEY
- *                         for the restore drill only: the TEST project's
- *                         URL and secret key (never the live ones).
+ *                         the TEST project's URL and secret key (never
+ *                         the live ones). It is also the TRAINING copy.
  * Then run setupTriggers() once and allow the permissions it asks for.
  * =====================================================================
  */
@@ -76,6 +81,34 @@ function keepAwake() {
     notify_('Ruchi Buds: keep-awake ping failed', e.message);
     throw e;
   }
+  // The training copy (TEST project) is a free project too: keep it awake.
+  if (hasTest_()) {
+    try { Logger.log('Training copy is awake: ' + rpc_('rb_ping', {}, true)); }
+    catch (e) { notify_('Ruchi Buds: keep-awake ping of the training copy failed', e.message); }
+  }
+}
+
+/** True when the TEST project (the training copy) is set in Script Properties. */
+function hasTest_() {
+  var p = PropertiesService.getScriptProperties();
+  return !!(p.getProperty('TEST_SUPABASE_URL') && p.getProperty('TEST_SUPABASE_SERVICE_KEY'));
+}
+
+/**
+ * Every hour: copies the real app's users and categories (no passwords,
+ * no DEMO ones) into the training copy. New people come in as "invited"
+ * and set their training password once with "First time here?". Nothing
+ * in the real app changes.
+ */
+function syncTrainingUsers() {
+  if (!hasTest_()) { Logger.log('No training copy set (TEST_SUPABASE_URL): nothing to copy.'); return; }
+  var info = rpc_('rb_training_info', {}, true);
+  if (!info || !info.is_training_copy) {
+    Logger.log('The TEST project is not marked as the training copy (select rb_mark_training_copy(); in its SQL Editor): nothing copied.');
+    return;
+  }
+  var r = rpc_('rb_training_users_import', { p: rpc_('rb_training_users_export', {}) }, true);
+  Logger.log('Training copy users: ' + r.added + ' added, ' + r.changed + ' changed, ' + r.switched_off + ' switched off.');
 }
 
 /** Nightly backup of every table to Google Drive. */
@@ -233,6 +266,7 @@ function restoreDrill() {
     rpc_('rb_restore_approve', { p_job: r.job, p_confirm: 'RESTORE', p_reason: 'Restore drill of the backup of ' + day }, true);
     var res = rpc_('rb_restore_apply', { p_job: r.job }, true);
     var counts = rpc_('rb_restore_counts', {}, true), bad = [];
+    putTrainingBack_(res.undo_job);
     var skip = ['audit_log', 'backup_log', 'screens', 'powers', 'permissions', 'fs_lines'];
     Object.keys(r.manifest).forEach(function (t) {
       if (skip.indexOf(t) >= 0 || !(t in counts)) return;
@@ -248,6 +282,19 @@ function restoreDrill() {
     notify_('Ruchi Buds: restore drill FAILED', 'The restore drill failed:\n\n' + e.message);
     throw e;
   }
+}
+
+/**
+ * When the test project is also the training copy, the drill's check is
+ * done: put the training data back as it was just before the drill (the
+ * restore kept it as an undo copy). Real data never stays in the training copy.
+ */
+function putTrainingBack_(undoJob) {
+  var info = null;
+  try { info = rpc_('rb_training_info', {}, true); } catch (e) { return; }  // 12_training.sql not run there
+  if (!info || !info.is_training_copy || !undoJob) return;
+  rpc_('rb_training_put_back', { p_undo: undoJob }, true);
+  Logger.log('Training copy put back as it was before the drill.');
 }
 
 /** Loads a Drive backup into a restore job (live, or the test project). */
@@ -326,17 +373,18 @@ function notify_(subject, body) {
  * Run once. Creates the timers (India time):
  *   02:00-03:00 nightly backup, 06:00-07:00 keep-awake ping,
  *   Mondays 04:00-05:00 the weekly Google Sheets copy,
- *   every 5 minutes the online shop alerts.
+ *   every 5 minutes the online shop alerts, every hour the training copy's users.
  * Running it again replaces the timers, so it is safe to repeat.
  */
 function setupTriggers() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (['nightlyBackup', 'keepAwake', 'weeklySheetsCopy', 'shopAlerts'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
+    if (['nightlyBackup', 'keepAwake', 'weeklySheetsCopy', 'shopAlerts', 'syncTrainingUsers'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('nightlyBackup').timeBased().everyDays(1).atHour(2).inTimezone('Asia/Kolkata').create();
   ScriptApp.newTrigger('keepAwake').timeBased().everyDays(1).atHour(6).inTimezone('Asia/Kolkata').create();
   ScriptApp.newTrigger('weeklySheetsCopy').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(4).inTimezone('Asia/Kolkata').create();
   ScriptApp.newTrigger('shopAlerts').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('syncTrainingUsers').timeBased().everyHours(1).create();
   keepAwake();
   Logger.log('Timers set. The first backup runs tonight between 2 and 3 AM. Run nightlyBackup and weeklySheetsCopy now to test them.');
 }

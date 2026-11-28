@@ -406,3 +406,26 @@ table.sf-lines td.n { text-align: right; white-space: nowrap; font-weight: 700; 
 .tile .count { background: var(--ruchi-red); color: #FFF; border-radius: 999px; font-size: .75rem; padding: .05rem .5rem; }
 .sh-photo { width: 64px; height: 48px; object-fit: cover; border-radius: 4px; display: block; background: var(--cream); }
 .sh-link { word-break: break-all; }
+
+/* ---------- training copy (training.js) ---------- */
+/* Orange, with light stripes, so nobody mistakes it for the real books. */
+.tr-strip {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem .75rem;
+  background: #D9601A repeating-linear-gradient(135deg, rgba(255,255,255,.10) 0 12px, transparent 12px 24px);
+  color: #FFF; font-weight: 700; font-size: .9rem; padding: .35rem 1rem; text-align: center;
+}
+.tr-strip .tr-acts { display: inline-flex; flex-wrap: wrap; gap: .4rem; }
+.tr-strip button { background: rgba(255,255,255,.15); color: #FFF; border: 1px solid rgba(255,255,255,.7); padding: .2rem .6rem; min-height: 32px; font-weight: 600; }
+.tr-strip button:hover { background: rgba(255,255,255,.28); }
+.tr-login { width: 100%; max-width: 420px; border-radius: var(--radius); margin-bottom: 1rem; }
+.in-training .banner { background: #7A3A10; }
+.banner .tr-btn { border-color: var(--ruchi-yellow); color: var(--ruchi-yellow); font-weight: 600; }
+.in-training .banner .tr-btn { background: var(--ruchi-yellow); color: var(--brown); }
+@media (max-width: 600px) { .tr-strip { font-size: .8rem; } }
+@media print {
+  /* Anything printed from the training copy says so, across the page. */
+  .in-training body::after {
+    content: 'TRAINING COPY · NOT A REAL DOCUMENT'; position: fixed; top: 45%; left: 0; right: 0; text-align: center;
+    transform: rotate(-30deg); font-size: 40px; font-weight: 800; color: rgba(217, 96, 26, .22); pointer-events: none; z-index: 9999;
+  }
+}
