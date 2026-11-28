@@ -43,7 +43,7 @@ const BASE = 'http://localhost:8787/';
   step('home shows Reports as live');
 
   // Dashboard with DEMO entries for November 2026
-  await page.click('a[href="#/reports"]'); await see('Sales this month');
+  await page.click('main a[href="#/reports"]'); await see('Sales this month');
   await showRange(null, '2026-11-30', true); await noError('dashboard');
   await see('Gross margin this month'); await see('Top products this month');
   const bars = await page.locator('#ch-month svg rect[rx]').count();
@@ -58,7 +58,7 @@ const BASE = 'http://localhost:8787/';
   await page.click('.switch button[data-by=customer_kind]'); await page.waitForTimeout(300); await see('Customer type');
   await page.click('.switch button[data-by=d]'); await page.waitForTimeout(300);
   await shot('r02-sales-by-day');
-  const [dl1] = await Promise.all([page.waitForEvent('download'), page.click('#sl-xls')]);
+  const [dl1] = await Promise.all([page.waitForEvent('download'), page.click('#pg-xls')]);
   step('sales report by product, customer type and day; Excel ' + dl1.suggestedFilename());
 
   // Purchases, stock, customers, loans
@@ -111,7 +111,7 @@ const BASE = 'http://localhost:8787/';
   // Accountant: sees margins, cannot close the year or change the Looker link
   const ctx3 = await browser.newContext({ viewport: { width: 1280, height: 860 } }); const ac = await ctx3.newPage(); watch(ac);
   await signIn(ac, 'demo.accounts@example.com', 'Acc-secret-1');
-  await ac.click('a[href="#/reports"]'); await see('Gross margin this month', ac);
+  await ac.click('main a[href="#/reports"]'); await see('Gross margin this month', ac);
   await ac.click('.tabs button[data-tab=ye]'); await ac.waitForTimeout(800);
   if (await ac.locator('#ye-post').count()) throw new Error('Accountant can close the year');
   await ac.click('.tabs button[data-tab=looker]'); await ac.waitForTimeout(800);

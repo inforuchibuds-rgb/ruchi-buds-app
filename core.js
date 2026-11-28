@@ -1,5 +1,5 @@
 // =====================================================================
-// RUCHI BUDS APP · core.js · Version 1.5 · 27-Nov-2026 (1.5: share by WhatsApp or email; 1.3: Back, Home, Close, Hide, Refresh, Print, Excel, Help, Search, automatic sign-out; 1.4: online shop alerts on the home screen)
+// RUCHI BUDS APP · core.js · Version 1.6 · 28-Nov-2026 (1.6: one heading layout on every screen, running line on the yellow strip; 1.5: share by WhatsApp or email; 1.3: Back, Home, Close, Hide, Refresh, Print, Excel, Help, Search, automatic sign-out; 1.4: online shop alerts on the home screen)
 // Sign-in, first-time password set-up, home menu, page routing and the
 // small helpers every other screen file uses (dates, messages, grids).
 // =====================================================================
@@ -282,11 +282,16 @@
       '<button id="btn-search" type="button" title="Find an invoice, purchase, journal, customer or supplier (Ctrl+K)">🔍 <span class="lbl">Search</span></button>' +
       '<button id="btn-hide" type="button" title="Hide the screen (Ctrl+Shift+H)">🙈 <span class="lbl">Hide</span></button>' +
       '<button id="btn-signout" type="button">Sign out</button></header>' +
-      (s.training_mode ? '<div class="training-strip">Training mode: entries made now are cleared at go-live</div>' : '') +
+      '<div id="ticker" class="training-strip ticker" role="marquee" aria-live="off" hidden></div>' +
       '<main id="page">' +
-      (opts && opts.home ? '' : '<div class="page-head"><div class="nav-btns"><button type="button" id="nav-back">‹ Back</button><a class="btn back" href="#/" hidden></a><a class="btn" id="nav-home" href="#/">⌂ Home</a></div><h1>' + RB.esc(title) + '</h1><div id="page-tools" class="actions" style="margin:0"></div>' +
-        '<div class="page-extra"><button type="button" id="pg-refresh" title="Load the figures again">⟳ Refresh</button><button type="button" id="pg-print">🖨 Print</button>' +
-        '<button type="button" id="pg-xls" title="Download the lists and tables on this screen">⬇ Excel</button><button type="button" id="pg-help">? Help</button></div></div>') +
+      // Row 1: Back, Home, the title, and Refresh / Print / Excel / Help on the right.
+      // Row 2 (#page-tools): this screen's own buttons, such as + New or Pay. It hides itself when empty.
+      (opts && opts.home ? '' : '<div class="page-head"><div class="nav-btns"><button type="button" id="nav-back">‹ Back</button><a class="btn back" href="#/" hidden></a><a class="btn" id="nav-home" href="#/">⌂ Home</a></div><h1>' + RB.esc(title) + '</h1>' +
+        '<div class="page-extra"><button type="button" id="pg-refresh" title="Load the figures again" aria-label="Refresh">⟳<span class="lbl"> Refresh</span></button>' +
+        '<button type="button" id="pg-print" title="Print this screen" aria-label="Print">🖨<span class="lbl"> Print</span></button>' +
+        '<button type="button" id="pg-xls" title="Download the lists and tables on this screen" aria-label="Excel">⬇<span class="lbl"> Excel</span></button>' +
+        '<button type="button" id="pg-help" title="Help for this screen" aria-label="Help">?<span class="lbl"> Help</span></button></div>' +
+        '<div id="page-tools" class="actions"></div></div>') +
       '<div id="page-body"></div></main>';
     $('#btn-signout').addEventListener('click', () => RB.signOut());
     $('#btn-hide').addEventListener('click', () => RB.privacy(true));
@@ -297,7 +302,116 @@
     pb('#pg-xls', () => RB.pageExcel(title));
     pb('#pg-help', () => (RB.showHelp ? RB.showHelp() : null));
     if ($('#nav-back')) $('#nav-back').addEventListener('click', RB.goBack);
+    RB.loadTicker();
     return $('#page-body');
+  };
+
+  // ---------- Running line on the yellow strip ----------
+  // Short notices scroll across the strip under the top bar. Each kind of notice is a source:
+  //   { key, label, can: () => true/false, load: async () => [{ text, href }] }
+  // A source only shows to people with the right it needs (Directors and the FC have every right; the
+  // Accountant and others see what their category allows). Each person can switch kinds off, or the whole
+  // line, with the ⚙ at the end of the strip or "Running line" on Home. That choice is kept on this device.
+  // Alerts are fetched again every 5 minutes at most. The line pauses under the mouse or finger, and stands
+  // still for people who turn off motion. Other modules add sources with RB.tickerSources.push(...).
+  RB.ticker = { msgs: [], at: 0 };
+  const count = async (table, build) => (await RB.select(table, 'id', build)).length;
+  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'));
+  RB.tickerSources = [
+    { key: 'training', label: 'Training mode notice', can: () => !!(RB.cache.settings || {}).training_mode,
+      load: async () => [{ text: 'Training mode: entries made now are cleared at go-live' }] },
+    { key: 'approvals', label: 'Entries waiting for your approval',
+      can: () => ['accounts', 'purchases', 'cash_bank', 'sales', 'stock'].some((m) => RB.has(m + '.approve')),
+      load: async () => {
+        const out = [], add = async (perm, n, one, many, href) => {
+          if (!RB.has(perm)) return;
+          try { const k = await n(); if (k) out.push({ text: plural(k, one, many) + ' waiting for approval', href }); } catch (e) { /* module not installed */ }
+        };
+        await Promise.all([
+          add('accounts.approve', () => count('journals', (q) => q.eq('status', 'draft')), 'journal', 'journals', '#/accounts'),
+          add('purchases.approve', () => count('purchases', (q) => q.eq('status', 'awaiting_approval')), 'direct purchase', 'direct purchases', '#/purchases'),
+          add('cash_bank.approve', () => count('expenses', (q) => q.eq('status', 'awaiting_approval')), 'expense', 'expenses', '#/cash_bank'),
+          add('sales.approve', () => count('sales_returns', (q) => q.eq('status', 'awaiting_approval')), 'sales return', 'sales returns', '#/sales'),
+          add('stock.approve', () => count('stock_adjustments', (q) => q.eq('status', 'awaiting_approval')), 'stock write-off', 'stock write-offs', '#/stock')]);
+        return out;
+      } },
+    { key: 'customers', label: 'Customers with overdue invoices', can: () => RB.has('power.see_totals') && (RB.has('invoices.view') || RB.has('receipts.view') || RB.has('customers.view')),
+      load: async () => {
+        const due = (r) => Number(r.d1_30_paise || 0) + Number(r.d31_60_paise || 0) + Number(r.d61_90_paise || 0) + Number(r.over_90_paise || 0);
+        const late = ((await RB.rpc('rb_customer_balances', { p_as_of: RB.today() })) || []).filter((r) => due(r) > 0);
+        if (!late.length) return [];
+        const amt = late.reduce((t, r) => t + due(r), 0);
+        return [{ text: plural(late.length, 'customer') + ' overdue, ' + RB.rupees(amt), href: '#/customers' }];
+      } },
+    { key: 'suppliers', label: 'Supplier bills past their credit days', can: () => RB.has('purchases.view'),
+      load: async () => {
+        const rows = ((await RB.rpc('rb_supplier_balances', { p_as_of: RB.today() })) || []).filter((r) => Number(r.overdue_paise) > 0);
+        return rows.length ? [{ text: plural(rows.length, 'supplier') + ' due for payment, ' + RB.rupees(rows.reduce((t, r) => t + Number(r.overdue_paise), 0)), href: '#/purchases' }] : [];
+      } },
+    { key: 'shelf', label: 'Prepared stock past its shelf life', can: () => RB.has('stock.view') || RB.has('production.view'),
+      load: async () => {
+        const lots = ((await RB.rpc('rb_wip_lots', { p_as_of: RB.today() })) || []).filter((l) => l.expired && l.qty_base > 0);
+        return lots.length ? [{ text: plural(lots.length, 'prepared batch', 'prepared batches') + ' past shelf life', href: '#/stock' }] : [];
+      } },
+    { key: 'backups', label: 'Backup warnings', can: () => RB.has('settings.view'),
+      load: async () => {
+        const rows = await RB.select('backup_log', 'at,kind,status', (q) => q.in('kind', ['nightly', 'manual']).order('at', { ascending: false }).limit(20));
+        const good = rows.find((r) => r.status === 'ok');
+        if (rows.length && rows[0].status === 'failed') return [{ text: 'The last backup failed. Check Settings, Backups', href: '#/settings' }];
+        if (!good) return rows.length || !(RB.cache.settings || {}).training_mode ? [{ text: 'No good backup yet. Check Settings, Backups', href: '#/settings' }] : [];
+        if (Date.now() - new Date(good.at).getTime() > 36 * 3600 * 1000) return [{ text: 'No backup since ' + RB.fmtDate(good.at) + '. Check Settings, Backups', href: '#/settings' }];
+        return [];
+      } },
+  ];
+  // This person's choice: { all: false } hides the line; { off: ['suppliers'] } hides some kinds.
+  const prefKey = () => 'rb.ticker.' + ((RB.profile && (RB.profile.id || RB.profile.email)) || '');
+  RB.tickerPrefs = () => { try { return JSON.parse(localStorage.getItem(prefKey()) || '{}') || {}; } catch (e) { return {}; } };
+  const savePrefs = (p) => { try { localStorage.setItem(prefKey(), JSON.stringify(p)); } catch (e) { /* private window */ } };
+  const wanted = (src) => { const p = RB.tickerPrefs(); return p.all !== false && !(p.off || []).includes(src.key) && src.can(); };
+  RB.loadTicker = async (force) => {
+    RB.drawTicker();
+    if (!force && Date.now() - RB.ticker.at < 5 * 60 * 1000) return;
+    RB.ticker.at = Date.now();
+    const srcs = RB.tickerSources.filter((x) => x.key !== 'training');
+    const lists = await Promise.all(srcs.map((x) => (x.can() ? Promise.resolve().then(x.load).catch(() => []) : [])));
+    RB.ticker.msgs = [];
+    srcs.forEach((x, i) => (lists[i] || []).forEach((m) => RB.ticker.msgs.push(Object.assign({ key: x.key }, m))));
+    RB.drawTicker();
+  };
+  RB.drawTicker = () => {
+    const el = $('#ticker'); if (!el) return;
+    const tr = RB.tickerSources.find((x) => x.key === 'training');
+    const msgs = (tr && wanted(tr) ? [{ key: 'training', text: 'Training mode: entries made now are cleared at go-live' }] : [])
+      .concat(RB.ticker.msgs.filter((m) => wanted(RB.tickerSources.find((x) => x.key === m.key) || { key: m.key, can: () => true })));
+    el.hidden = !msgs.length;
+    if (!msgs.length) { el.innerHTML = ''; return; }
+    const one = (m) => (m.href ? '<a href="' + RB.esc(m.href) + '">' + RB.esc(m.text) + '</a>' : '<span>' + RB.esc(m.text) + '</span>');
+    const html = '<div class="ticker-view"><div class="ticker-track">' + msgs.map(one).join('<i aria-hidden="true">✦</i>') + '</div></div>' +
+      '<button type="button" class="ticker-set" title="Choose what the running line shows" aria-label="Choose what the running line shows">⚙</button>';
+    if (el.innerHTML === html) return;  // keep the line running smoothly when nothing changed
+    el.innerHTML = html;
+    $('.ticker-set', el).addEventListener('click', RB.tickerSettings);
+    const view = $('.ticker-view', el), track = $('.ticker-track', el);
+    // About 60 pixels a second, whatever the screen width and however many notices there are.
+    const secs = Math.max(8, (view.clientWidth + track.scrollWidth) / 60);
+    track.style.animationDuration = secs + 's';
+    // Carry on from where the line was, so moving between screens does not restart it from the right edge.
+    track.style.animationDelay = -((performance.now() / 1000) % secs) + 's';
+  };
+  // Choose which notices run (only the kinds this person is allowed to see are listed).
+  RB.tickerSettings = () => {
+    const p = RB.tickerPrefs(), mine = RB.tickerSources.filter((x) => x.can());
+    const m = RB.modal('<h2>Running line</h2><p class="muted">Choose what scrolls across the yellow strip under the top bar. This is kept on this phone or computer.</p>' +
+      '<label class="check"><input type="checkbox" id="tk-all"' + (p.all === false ? '' : ' checked') + '> <b>Show the running line</b></label>' +
+      '<div id="tk-list" style="margin-left:1.5rem">' + (mine.length ? mine.map((x) => '<label class="check"><input type="checkbox" data-k="' + x.key + '"' +
+        ((p.off || []).includes(x.key) ? '' : ' checked') + '> ' + RB.esc(x.label) + '</label>').join('') : '<p class="muted">There are no notices for you at the moment.</p>') + '</div>' +
+      '<div class="actions"><button class="primary" id="tk-save">Save</button><button data-close>Cancel</button></div>');
+    const sync = () => $$('#tk-list input', m.el).forEach((c) => { c.disabled = !$('#tk-all', m.el).checked; });
+    $('#tk-all', m.el).addEventListener('change', sync); sync();
+    $('#tk-save', m.el).addEventListener('click', () => {
+      savePrefs({ all: $('#tk-all', m.el).checked, off: $$('#tk-list input', m.el).filter((c) => !c.checked).map((c) => c.dataset.k) });
+      m.close(); RB.toast('Running line saved'); RB.loadTicker(true);
+    });
   };
 
   // ---------- Privacy: blur the screen ----------
@@ -444,7 +558,7 @@
     const mine = screens.filter((s) => s.in_menu && RB.has(s.code + '.view'));
     body.innerHTML =
       '<div class="page-head"><h1>Hello, ' + RB.esc(p.full_name.split(' ')[0]) + '</h1>' +
-      '<a class="btn" href="#/password">Change my password</a></div>' +
+      '<a class="btn" href="#/password">Change my password</a><button type="button" id="home-ticker">Running line</button></div>' +
       (p.learning_phase_end && p.learning_phase_end >= RB.today()
         ? '<div class="msg info">You are in your learning phase until <b>' + RB.fmtDate(p.learning_phase_end) + '</b>. Until then a Director or the FC can fully delete your mistakes.</div>' : '') +
       '<nav class="menu">' + mine.map((s) =>
@@ -452,6 +566,7 @@
         '<span class="ico" aria-hidden="true">' + (ICONS[s.icon] || '•') + '</span>' + RB.esc(s.name) +
         (s.available ? '' : '<span class="soon">Module ' + s.module + '</span>') + '</a>').join('') +
       '</nav>' + (mine.length ? '' : '<p class="muted">No screens are ticked for you yet. Ask a Director or the FC.</p>');
+    $('#home-ticker').addEventListener('click', RB.tickerSettings);
     // Online shop orders waiting (module 10).
     if (RB.shopAlerts) RB.shopAlerts(true);
   };

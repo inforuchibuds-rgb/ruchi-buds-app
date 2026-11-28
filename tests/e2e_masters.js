@@ -30,7 +30,7 @@ const BASE = 'http://localhost:8787/';
   await shot('m01-home'); step('home shows the four module 2 screens');
 
   // Masters: items
-  await page.click('a[href="#/masters"]'); await see('Fish pickle (DEMO)'); await shot('m02-items'); step('items list with DEMO items');
+  await page.click('main a[href="#/masters"]'); await see('Fish pickle (DEMO)'); await shot('m02-items'); step('items list with DEMO items');
   await page.click('#it-add'); await opened();
   await page.fill('#i-name', 'Prawns'); await page.selectOption('#i-kind', 'raw'); await page.fill('#i-stages', 'Clean, Devein, Fry');
   await shot('m03-item-form'); await page.click('#i-save'); await see('Item saved'); await see('RM0001'); step('added raw item Prawns (RM0001) with stages');

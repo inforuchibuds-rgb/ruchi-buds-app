@@ -22,11 +22,11 @@ const BASE = 'http://localhost:8787/';
   await page.click('button[type=submit]'); await see('Hello, DS');
   if (await page.locator('#nav-back').count()) throw new Error('Home should not show Back');
 
-  await page.click('a[href="#/accounts"]'); await page.locator('#nav-back').waitFor();
+  await page.click('main a[href="#/accounts"]'); await page.locator('#nav-back').waitFor();
   if (!(await page.locator('#nav-back').isVisible()) || !(await page.locator('#nav-home').isVisible())) throw new Error('Back/Home missing');
   await page.click('#nav-back'); await see('Hello, DS'); step('Back from a screen returns Home');
 
-  await page.click('a[href="#/purchases"]'); await page.locator('#nav-back').waitFor();
+  await page.click('main a[href="#/purchases"]'); await page.locator('#nav-back').waitFor();
   await page.goto(BASE + '#/purchases/1'); await page.locator('.page-head .back:not([hidden])').waitFor();
   if ((await page.locator('.page-head .back').textContent()) !== '‹ Purchases') throw new Error('Up link not labelled');
   await shot('n01-detail-buttons');
