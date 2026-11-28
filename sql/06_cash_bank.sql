@@ -956,13 +956,13 @@ begin
       return null;
     end if;
   end if;
-  update t_ab_batch set basis = case p_method when 'kg' then kg when 'batches' then 1 when 'hours' then hours else material end;
+  update t_ab_batch set basis = case p_method when 'kg' then kg when 'batches' then 1 when 'hours' then hours else material end where true;
   select coalesce(sum(basis), 0) into v_basis from t_ab_batch;
 
   -- Normal capacity for fixed overheads.
   v_fixed_abs := case when v_norm is not null and v_kg < v_norm then v_fixed * v_kg / v_norm else v_fixed end;
   v_abs := greatest(v_var + v_fixed_abs, 0);
-  if v_basis > 0 then update t_ab_batch set share = v_abs * basis / v_basis; end if;
+  if v_basis > 0 then update t_ab_batch set share = v_abs * basis / v_basis where true; end if;
 
   -- Preparation batches: pass on what was used, keep what is still in stock.
   for r in select * from t_ab_batch where kind = 'preparation' and share > 0 and out_qty > 0 order by batch_date, id loop
