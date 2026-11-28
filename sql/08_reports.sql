@@ -257,7 +257,7 @@ begin
     create temp table rb_tmp_pl (code text, name text, statement text, cash_flow text, line_code text,
       open_bal bigint, move bigint, move_ops bigint, close_bal bigint) on commit drop;
   end if;
-  delete from rb_tmp_pl;
+  delete from rb_tmp_pl where true;
   insert into rb_tmp_pl select * from rb_rp_acc(p_from, p_to, p_demo);
   select coalesce(-sum(move) filter (where line_code = 'PL_REV'), 0), coalesce(-sum(move) filter (where line_code = 'PL_OI'), 0),
          coalesce(sum(move) filter (where line_code = 'PL_EMP'), 0), coalesce(sum(move) filter (where line_code = 'PL_FIN'), 0),
@@ -646,7 +646,7 @@ begin
   if to_regclass('pg_temp.rb_tmp_sales') is null then
     create temp table rb_tmp_sales (d date, channel text, customer_kind text, item_id int, item text, net bigint, cost bigint) on commit drop;
   end if;
-  delete from rb_tmp_sales;
+  delete from rb_tmp_sales where true;
   insert into rb_tmp_sales select * from rb_rp_sales(least(v_12, v_fy, v_pm), p_date, p_demo);
   select coalesce(sum(balance_paise), 0) owed, coalesce(sum(d1_30_paise + d31_60_paise + d61_90_paise + over_90_paise), 0) overdue,
          coalesce(sum(over_90_paise), 0) over_90, count(*) filter (where balance_paise > 0) n
