@@ -21,6 +21,7 @@ Operations and accounts for Ruchi Buds (entity E002): purchases, stock, producti
 
 ## Setting up and testing
 
+- [Go-live checklist](docs/go-live-checklist.md): every step for the day the app goes live, in order
 - [Buttons on every screen (Back, Home, Close, Hide, Refresh, Print, Excel, Help, Search, automatic sign-out)](docs/app-buttons.md)
 - [Module 1 setup guide](docs/module-1-setup-guide.md)
 - [Module 1 test checklist](docs/module-1-test-checklist.md)

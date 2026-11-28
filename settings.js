@@ -225,8 +225,18 @@
     if (b) b.addEventListener('click', async () => {
       const d = $('#gl-date', el).value;
       if (!d) return RB.toast('Choose the go-live date first.', true);
+      // Go live cannot be undone, so ask for a good backup from the last 24 hours first.
+      let good = null;
+      try {
+        const rows = await RB.select('backup_log', 'at,status', (q) => q.in('kind', ['nightly', 'manual']).eq('status', 'ok').order('at', { ascending: false }).limit(1));
+        good = rows[0] || null;
+      } catch (e) { /* checked below */ }
+      if (!good || Date.now() - new Date(good.at).getTime() > 24 * 3600 * 1000) {
+        const bk = $('#st-backup'); if (bk) bk.scrollIntoView({ behavior: 'smooth' });
+        return RB.toast('Take a backup first: press "Backup now (file for restore)" below, then press Go live again. Go live cannot be undone.', true);
+      }
       const word = await RB.confirmTyped('Go live on ' + RB.fmtDate(d) + '?',
-        'This <b>permanently deletes</b> every DEMO and training entry and switches training mode off. It cannot be undone. Take a backup first (below).', 'GO LIVE');
+        'This <b>permanently deletes</b> every DEMO and training entry and switches training mode off. It cannot be undone. Months from the go-live month on are unlocked, and from now on nothing can be dated before the go-live date. Enter the opening balances on the go-live date.', 'GO LIVE');
       if (!word) return;
       try { await RB.rpc('rb_go_live', { p_go_live: d, p_confirm: word }); RB.toast('The app is live'); RB.cache = {}; location.reload(); }
       catch (e) { RB.toast(e.message, true); }
