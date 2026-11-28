@@ -1,8 +1,10 @@
 -- =====================================================================
 -- RUCHI BUDS APP · Module 1: Core and users
--- File: 01_core_users.sql · Version 1.2 · 29-Nov-2026
+-- File: 01_core_users.sql · Version 1.3 · 29-Nov-2026
 -- 1.1: automatic sign-out after a set number of idle minutes (Settings).
--- 1.2: super users. Only a super user can switch a Director's or the FC's
+-- 1.2: go-live clears training entries before DEMO records, unlocks months
+--      from the go-live month on, and is written to the audit log.
+-- 1.3: super users. Only a super user can switch a Director's or the FC's
 --      Users-and-privileges access off or on. Super users are never restricted,
 --      there is always at least one, and the tick grid and user entries in the
 --      audit log are readable only by people with Users > View.
@@ -134,10 +136,10 @@ create table if not exists app_users (
   updated_by           uuid
 );
 create unique index if not exists app_users_email_key on app_users (lower(email));
--- 1.2: a super user is a Director or the FC who can never be restricted and who
+-- 1.3: a super user is a Director or the FC who can never be restricted and who
 -- alone decides which Directors and FCs may see Users and privileges.
 alter table app_users add column if not exists is_super_user boolean not null default false;
--- 1.2: true = this Director / FC may not see Users and privileges (set by a super user).
+-- 1.3: true = this Director / FC may not see Users and privileges (set by a super user).
 alter table app_users add column if not exists users_access_off boolean not null default false;
 
 -- Per-user ticks that override the category: allowed = true adds, false removes.
@@ -163,7 +165,7 @@ create table if not exists password_reset_requests (
   decided_at         timestamptz
 );
 
--- 1.2: making someone a super user, or removing the mark, waits here for a
+-- 1.3: making someone a super user, or removing the mark, waits here for a
 -- second super user (except while there are fewer than two super users).
 create table if not exists super_user_requests (
   id             bigserial primary key,
@@ -351,7 +353,7 @@ returns uuid language sql stable security definer set search_path = public as $$
   select id from app_users where auth_id = auth.uid() and status = 'active'
 $$;
 
--- 1.2: the rights that go with "Users and privileges". A super user can take
+-- 1.3: the rights that go with "Users and privileges". A super user can take
 -- these away from a Director or the FC; every other right stays full for them.
 create or replace function rb_is_users_perm(p_perm text)
 returns boolean language sql immutable set search_path = public as $$
@@ -1057,23 +1059,49 @@ begin
   return v_result;
 end $$;
 
--- Go live: remove DEMO and training records, switch training mode off, set the date.
+-- Go live: remove training records first (they may use DEMO customers,
+-- items or suppliers), then DEMO records, switch training mode off and
+-- set the date. Months from the go-live month on are unlocked, in case a
+-- trainee locked one; entries dated before go-live are refused from now on
+-- (see rb_assert_period_open in module 2).
 create or replace function rb_go_live(p_go_live date, p_confirm text)
 returns void language plpgsql security definer set search_path = public as $$
-declare v_me uuid := rb_require('power.go_live', 'set the go-live date'); t text;
+declare v_me uuid := rb_require('power.go_live', 'set the go-live date');
+  v_tables text[]; t text; n bigint; v_progress boolean; v_left int;
 begin
   if p_confirm is distinct from 'GO LIVE' then raise exception 'Type GO LIVE to confirm.'; end if;
   if p_go_live is null then raise exception 'Please choose the go-live date.'; end if;
   if not (select training_mode from app_settings where id = 1) then
     raise exception 'The app is already live.';
   end if;
-  perform rb_remove_demo_data('REMOVE DEMO');
-  for t in select table_name from information_schema.columns
-           where table_schema = 'public' and column_name = 'is_training' loop
-    execute format('delete from %I where is_training', t);
+  select array_agg(table_name::text) into v_tables
+  from information_schema.columns
+  where table_schema = 'public' and column_name = 'is_training';
+  -- Training records refer to each other, so keep going round until nothing is left.
+  for i in 1..10 loop
+    v_progress := false; v_left := 0;
+    foreach t in array coalesce(v_tables, '{}') loop
+      begin
+        execute format('delete from %I where is_training', t);
+        get diagnostics n = row_count;
+        if n > 0 then v_progress := true; end if;
+      exception when foreign_key_violation then
+        v_left := v_left + 1;
+      end;
+    end loop;
+    exit when v_left = 0 or not v_progress;
   end loop;
+  if v_left > 0 then
+    raise exception 'Some training entries could not be cleared. Nothing was changed. Please tell the FC.';
+  end if;
+  perform rb_remove_demo_data('REMOVE DEMO');
+  if to_regclass('public.periods') is not null then
+    execute 'update periods set is_locked = false, note = ''Unlocked at go-live'', updated_at = now(), updated_by = $1
+             where is_locked and month >= date_trunc(''month'', $2)::date' using v_me, p_go_live;
+  end if;
   update app_settings set training_mode = false, go_live_date = p_go_live,
          updated_at = now(), updated_by = v_me where id = 1;
+  perform rb_audit_write('GO_LIVE', 'app_settings', '1', null, jsonb_build_object('go_live_date', p_go_live), 'Training and DEMO entries cleared');
 end $$;
 
 -- Next document number, e.g. rb_next_doc_no('PO', '2026-11-26') -> 'PO/2611/00001'.
@@ -1171,7 +1199,7 @@ create policy rb_read on permissions for select to authenticated using (rb_curre
 drop policy if exists rb_read on user_categories;
 create policy rb_read on user_categories for select to authenticated using (rb_current_user_id() is not null);
 drop policy if exists rb_read on category_access;
--- 1.2: who has which tick is for people who may see Users and privileges.
+-- 1.3: who has which tick is for people who may see Users and privileges.
 create policy rb_read on category_access for select to authenticated using (rb_has('users.view'));
 
 drop policy if exists rb_read on app_users;
@@ -1190,7 +1218,7 @@ grant select (id, target_user_id, requested_by, requested_at, status, decided_by
   on password_reset_requests to authenticated;
 
 drop policy if exists rb_read on audit_log;
--- 1.2: lines about users, ticks and passwords only for people with Users > View.
+-- 1.3: lines about users, ticks and passwords only for people with Users > View.
 create policy rb_read on audit_log for select to authenticated
   using (rb_has('audit.view')
          and (coalesce(table_name, '') not in ('app_users','user_categories','category_access',
@@ -1240,7 +1268,7 @@ insert into app_users (email, full_name, short_name, category_id)
 select 'info.ruchibuds@gmail.com', 'DS', 'DS', id from user_categories where name = 'Director'
 on conflict ((lower(email))) do nothing;
 
--- 1.2: there must always be a super user. If there is none yet, DS (the first
+-- 1.3: there must always be a super user. If there is none yet, DS (the first
 -- Director) becomes the first one. Add others in the app or with the line in
 -- docs/super-users-guide.md.
 update app_users set is_super_user = true, users_access_off = false

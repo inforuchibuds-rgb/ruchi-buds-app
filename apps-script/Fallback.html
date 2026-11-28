@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- RUCHI BUDS APP · Fallback.html · Version 1.0 · 28-Nov-2026 · the fallback app's page (served by Fallback.gs) -->
+<style>
+  :root { --red: #971B1E; --yellow: #FCB315; --cream: #FFF3D6; --brown: #4A2923; --green: #4F6B45; --line: #e3d9c6; --muted: #6b625a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #faf6ee; color: #222; font-size: 16px; }
+  header { background: var(--red); color: #fff; padding: 10px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  header .brand { color: var(--yellow); font-weight: 800; letter-spacing: .06em; font-size: 1.15rem; }
+  header .brand small { color: #fff; font-weight: 400; letter-spacing: 0; font-size: .85rem; margin-left: 6px; }
+  header .who { margin-left: auto; font-size: .85rem; }
+  header button { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.6); padding: 4px 10px; }
+  .strip { background: var(--yellow); color: var(--brown); padding: 6px 16px; font-size: .88rem; }
+  nav { display: flex; gap: 4px; padding: 8px 12px 0; overflow-x: auto; background: #fff; border-bottom: 1px solid var(--line); }
+  nav button { border: 0; border-bottom: 3px solid transparent; background: none; padding: 10px 12px; font-size: .95rem; color: var(--brown); white-space: nowrap; border-radius: 0; }
+  nav button.on { border-bottom-color: var(--red); color: var(--red); font-weight: 700; }
+  main { max-width: 900px; margin: 0 auto; padding: 16px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+  h2 { color: var(--red); margin: 0 0 12px; font-size: 1.2rem; }
+  h3 { color: var(--brown); margin: 16px 0 8px; font-size: 1rem; }
+  label { display: block; font-size: .85rem; color: var(--muted); margin: 10px 0 4px; }
+  input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cfc3ad; border-radius: 8px; font-size: 1rem; background: #fff; }
+  textarea { min-height: 60px; }
+  button { font-size: 1rem; padding: 10px 16px; border-radius: 8px; border: 1px solid #cfc3ad; background: #fff; cursor: pointer; color: #222; }
+  button.primary { background: var(--red); color: #fff; border-color: var(--red); font-weight: 700; }
+  button.gold { background: var(--yellow); color: var(--brown); border-color: var(--yellow); font-weight: 700; }
+  button.small { padding: 6px 10px; font-size: .85rem; }
+  button:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 160px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .modes { display: flex; gap: 6px; flex-wrap: wrap; }
+  .modes button { flex: 1 1 70px; }
+  .modes button.on { background: var(--cream); border-color: var(--red); color: var(--red); font-weight: 700; }
+  .line { border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-bottom: 8px; background: #fffdf8; }
+  .line .row > * { flex: 1 1 110px; }
+  .line .x { flex: 0 0 auto; align-self: flex-end; }
+  .hint { font-size: .82rem; color: var(--muted); margin-top: 4px; }
+  .total { font-size: 1.3rem; font-weight: 800; color: var(--red); text-align: right; margin-top: 10px; }
+  .msg { padding: 10px 12px; border-radius: 8px; margin: 10px 0; font-size: .95rem; }
+  .msg.error { background: #fdecea; color: #8a1c1c; border: 1px solid #f3c1bb; }
+  .msg.ok { background: #edf5ea; color: #2f4d2a; border: 1px solid #c6dcc0; }
+  .msg.info { background: var(--cream); color: var(--brown); border: 1px solid #f1dca8; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: var(--cream); color: var(--brown); position: sticky; top: 0; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  .tablewrap { overflow-x: auto; max-height: 60vh; }
+  .badge { display: inline-block; font-size: .75rem; padding: 2px 8px; border-radius: 10px; background: #eee; }
+  .badge.Waiting { background: var(--cream); color: var(--brown); }
+  .badge.Loaded { background: #e3efdf; color: var(--green); }
+  .badge.Failed { background: #fdecea; color: #8a1c1c; }
+  .badge.Cancelled, .badge.Done { background: #eee; color: #555; }
+  .demo { font-size: .7rem; background: #eee; padding: 1px 5px; border-radius: 4px; margin-left: 4px; color: #666; }
+  .hidden { display: none !important; }
+  .center { max-width: 420px; margin: 40px auto; }
+  .busy { position: fixed; inset: 0; background: rgba(255,255,255,.6); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--red); z-index: 9; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">RUCHI BUDS <small>Fallback app</small></div>
+  <div class="who" id="who"></div>
+  <button id="signout" class="small hidden">Sign out</button>
+</header>
+<div class="strip" id="strip">Use this only while the main app is down.</div>
+<nav id="nav" class="hidden"></nav>
+<main id="main"></main>
+<div class="busy hidden" id="busy">Working…</div>
+
+<script>
+(function () {
+  'use strict';
+  var S = { token: null, d: null, tab: 'sale' };
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var rs = function (p) {
+    var neg = p < 0, s = (Math.abs(Math.round(Number(p) || 0)) / 100).toFixed(2).split('.'), x = s[0], l3 = x.slice(-3), rest = x.slice(0, -3);
+    if (rest) l3 = rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + l3;
+    return (neg ? '-' : '') + '₹' + l3 + '.' + s[1];
+  };
+  var M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var fd = function (d) { d = String(d || ''); return d.length >= 10 ? d.slice(8, 10) + '-' + M[Number(d.slice(5, 7)) - 1] + '-' + d.slice(0, 4) : d; };
+  var fdt = function (iso) { var t = new Date(iso); return isNaN(t) ? '' : t.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+  var store = { get: function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+                set: function (k, v) { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { /* ignore */ } } };
+  var can = function (r) { return S.d && (S.d.me.protected || S.d.me.rights.indexOf(r) >= 0); };
+  var MODES = [['cash', 'Cash'], ['upi', 'UPI'], ['bank', 'Bank'], ['credit', 'Credit']];
+  var KIND = { sale: 'Sale', receipt: 'Receipt', payment: 'Supplier payment', expense: 'Expense', purchase: 'Purchase', production: 'Production',
+               wastage: 'Wastage', transfer: 'Cash and bank move', sales_return: 'Sales return', journal_note: 'Journal note', shop_order: 'Shop order' };
+
+  function call(fn, args) {
+    $('#busy').classList.remove('hidden');
+    return new Promise(function (resolve, reject) {
+      var r = google.script.run.withSuccessHandler(function (x) { $('#busy').classList.add('hidden'); resolve(x); })
+        .withFailureHandler(function (e) {
+          $('#busy').classList.add('hidden');
+          var m = (e && e.message) || String(e);
+          if (/SIGNED_OUT/.test(m)) { S.token = null; store.set('fbtoken', null); signIn('You were signed out. Please sign in again.'); return; }
+          reject(new Error(m.replace(/^Exception: /, '')));
+        });
+      r[fn].apply(r, args);
+    });
+  }
+  var api = function (action, payload) { return call('fbApi', [S.token, action, payload || {}]); };
+  function show(el, text, kind) { el.innerHTML = text ? '<div class="msg ' + (kind || 'error') + '">' + text + '</div>' : ''; }
+
+  // ---------- sign-in ----------
+  function signIn(note) {
+    $('#nav').classList.add('hidden'); $('#signout').classList.add('hidden'); $('#who').textContent = '';
+    $('#main').innerHTML = '<div class="card center"><h2>Sign in</h2>' +
+      '<p>Use the email address you sign in to the app with. A 6-digit code will be emailed to you.</p>' +
+      '<div id="si-msg">' + (note ? '<div class="msg info">' + esc(note) + '</div>' : '') + '</div>' +
+      '<label for="si-email">Email</label><input id="si-email" type="email" autocomplete="email" value="' + esc(store.get('fbemail') || '') + '">' +
+      '<div class="actions"><button class="primary" id="si-send">Email me a code</button></div>' +
+      '<div id="si-code" class="hidden"><label for="si-c">Code from the email</label><input id="si-c" inputmode="numeric" maxlength="6" autocomplete="one-time-code">' +
+      '<div class="actions"><button class="primary" id="si-go">Sign in</button></div></div></div>';
+    $('#si-send').onclick = function () {
+      var em = $('#si-email').value.trim(); store.set('fbemail', em);
+      call('fbSendCode', [em]).then(function () {
+        show($('#si-msg'), 'A code is on its way to ' + esc(em) + '. Check the inbox (and spam).', 'ok');
+        $('#si-code').classList.remove('hidden'); $('#si-c').focus();
+      }, function (e) { show($('#si-msg'), esc(e.message)); });
+    };
+    $('#si-go').onclick = function () {
+      call('fbVerify', [$('#si-email').value.trim(), $('#si-c').value.trim()]).then(function (r) {
+        S.token = r.token; store.set('fbtoken', r.token); load();
+      }, function (e) { show($('#si-msg'), esc(e.message)); });
+    };
+  }
+  $('#signout').onclick = function () { call('fbSignOut', [S.token]).then(function () { S.token = null; store.set('fbtoken', null); signIn('Signed out.'); }); };
+
+  // ---------- after sign-in ----------
+  function load(tab) {
+    return api('init').then(function (d) {
+      S.d = d;
+      $('#who').textContent = d.me.name + ' · ' + d.me.role;
+      $('#signout').classList.remove('hidden');
+      $('#strip').innerHTML = 'Prices, balances and stock are from the app\'s copy of <b>' + fdt(d.taken_at) + '</b>' +
+        (d.pending ? ', plus ' + d.pending + ' fallback ' + (d.pending === 1 ? 'entry' : 'entries') + ' not yet in the app' : '') + '.';
+      var tabs = [];
+      if (can('sales.add')) tabs.push(['sale', 'Sale']);
+      if (can('receipts.add')) tabs.push(['receipt', 'Receipt']);
+      if (can('purchases.add') || can('cash_bank.add')) tabs.push(['payment', 'Payment']);
+      if (can('purchases.add')) tabs.push(['purchase', 'Purchase']);
+      if (can('production.add') || can('stock.add') || can('cash_bank.add')) tabs.push(['stock', 'Stock and cash moves']);
+      if (can('sales.add')) tabs.push(['return', 'Sales return']);
+      if (can('shop.edit') || can('sales.add')) tabs.push(['order', 'Shop order']);
+      tabs.push(['note', 'Journal note'], ['balances', 'Balances'], ['entries', 'Entries']);
+      if (d.me.protected) tabs.push(['load', 'Load into app']);
+      if (!tabs.some(function (t) { return t[0] === S.tab; })) S.tab = tabs[0][0];
+      if (tab) S.tab = tab;
+      $('#nav').innerHTML = tabs.map(function (t) { return '<button data-t="' + t[0] + '"' + (t[0] === S.tab ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('');
+      $('#nav').classList.remove('hidden');
+      $$('#nav button').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.t; $$('#nav button').forEach(function (x) { x.classList.toggle('on', x === b); }); draw(); }; });
+      draw();
+    }, function (e) { $('#main').innerHTML = '<div class="card"><div class="msg error">' + esc(e.message) + '</div></div>'; });
+  }
+  function draw() { ({ sale: drawSale, receipt: drawReceipt, payment: drawPayment, purchase: drawPurchase, stock: drawStock, 'return': drawReturn,
+    order: drawOrder, note: drawNote, balances: drawBalances, entries: drawEntries, load: drawLoad })[S.tab](); }
+
+  var opt = function (v, t, sel) { return '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(t) + '</option>'; };
+  var demo = function (x) { return x.is_demo ? ' (DEMO)' : ''; };
+  function modeButtons(id, list, on) { return '<div class="modes" id="' + id + '">' + list.map(function (m) { return '<button type="button" data-m="' + m[0] + '"' + (m[0] === on ? ' class="on"' : '') + '>' + m[1] + '</button>'; }).join('') + '</div>'; }
+  function wireModes(id, fn) { $$('#' + id + ' button').forEach(function (b) { b.onclick = function () { $$('#' + id + ' button').forEach(function (x) { x.classList.toggle('on', x === b); }); if (fn) fn(b.dataset.m); }; }); }
+  var modeOf = function (id) { var b = $('#' + id + ' button.on'); return b ? b.dataset.m : ''; };
+  var dateField = function (id) { return '<label for="' + id + '">Date</label><input type="date" id="' + id + '" value="' + S.d.today + '" max="' + S.d.today + '">'; };
+
+  // ---------- sale ----------
+  function drawSale() {
+    var d = S.d;
+    $('#main').innerHTML = '<div class="card"><h2>New sale</h2><div id="s-msg"></div>' +
+      '<div class="row"><div><label for="s-cust">Customer</label><select id="s-cust">' +
+      d.customers.map(function (c) { return opt(c.id, c.name + (c.phone ? ' · ' + c.phone : '') + demo(c), c.walk_in); }).join('') + '</select>' +
+      '<div class="hint" id="s-cinfo"></div></div><div>' + dateField('s-date') + '</div></div>' +
+      '<div class="row"><div><label for="s-bname">Name on the invoice (optional)</label><input id="s-bname"></div>' +
+      '<div><label for="s-bphone">Phone for WhatsApp (optional)</label><input id="s-bphone" inputmode="tel"></div></div>' +
+      '<label><input type="checkbox" id="s-online" style="width:auto"> Online shop order (online prices)</label>' +
+      '<h3>Items</h3><div id="s-lines"></div><button class="small" id="s-add">+ Add an item</button>' +
+      '<div class="total" id="s-total">₹0.00</div>' +
+      '<label>How was it paid?</label>' + modeButtons('s-mode', MODES, 'cash') +
+      '<div class="row"><div id="s-paidbox"><label for="s-paid">Amount paid now ₹</label><input id="s-paid" inputmode="decimal" placeholder="All of it"></div>' +
+      '<div><label for="s-ref">UPI or bank reference</label><input id="s-ref"></div></div>' +
+      '<label for="s-note">Note on the invoice (optional)</label><input id="s-note">' +
+      '<div class="actions"><button class="primary" id="s-save">Save and make the invoice</button></div></div><div id="s-done"></div>';
+    var lines = $('#s-lines');
+    var cust = function () { return d.customers.filter(function (c) { return String(c.id) === $('#s-cust').value; })[0]; };
+    var price = function (p) { var c = cust(); return $('#s-online').checked ? (p.online_paise || p.retail_paise) : c && c.kind === 'trader' ? (p.trader_paise || p.retail_paise) : p.retail_paise; };
+    function addLine() {
+      var el = document.createElement('div'); el.className = 'line';
+      el.innerHTML = '<div class="row"><div style="flex:2 1 220px"><label>Item</label><select class="l-key"><option value="">Choose…</option>' +
+        d.products.map(function (p) { return opt(p.key, p.name + demo(p) + ' · ' + (p.pack_id ? p.stock + ' left' : p.stock + ' ' + p.unit + ' left')); }).join('') +
+        '</select></div><div><label class="l-qlab">Qty</label><input class="l-qty" inputmode="decimal"></div>' +
+        '<div><label>Rate ₹</label><input class="l-rate" inputmode="decimal"' + (can('sales.edit') ? '' : ' readonly') + '></div>' +
+        '<div><label>Amount</label><input class="l-amt" readonly tabindex="-1"></div><button class="small x" title="Remove">✕</button></div>';
+      lines.appendChild(el);
+      $('.l-key', el).onchange = function () {
+        var p = d.products.filter(function (x) { return x.key === $('.l-key', el).value; })[0];
+        $('.l-rate', el).value = p && price(p) != null ? (price(p) / 100).toFixed(2) : '';
+        $('.l-qlab', el).textContent = p && !p.pack_id ? 'Qty (' + p.unit + ')' : 'Packs';
+        if (!$('.l-qty', el).value) $('.l-qty', el).value = '1';
+        sum();
+      };
+      $('.l-qty', el).oninput = sum; $('.l-rate', el).oninput = sum;
+      $('.x', el).onclick = function () { el.remove(); sum(); };
+    }
+    function amt(p, q, rate) { return p.pack_id ? Math.round(q * rate) : Math.round(Math.round(q * (p.unit === 'pc' ? 1 : 1000) * 1000) / 1000 * rate / (p.unit === 'pc' ? 1 : 1000)); }
+    function sum() {
+      var t = 0;
+      $$('.line', lines).forEach(function (el) {
+        var p = d.products.filter(function (x) { return x.key === $('.l-key', el).value; })[0];
+        var q = Number($('.l-qty', el).value) || 0, r = Math.round((Number($('.l-rate', el).value) || 0) * 100);
+        var a = p ? amt(p, q, r) : 0; t += a; $('.l-amt', el).value = a ? rs(a) : '';
+      });
+      $('#s-total').textContent = rs(t); return t;
+    }
+    function cinfo() {
+      var c = cust(); if (!c) return;
+      $('#s-cinfo').textContent = c.walk_in ? 'Walk-in: must be paid in full.' : (c.kind === 'trader' ? 'Trader prices. ' : '') + 'Owes ' + rs(c.balance_paise) +
+        (c.credit_limit_paise != null ? ' · credit limit ' + rs(c.credit_limit_paise) : '');
+      $$('.line', lines).forEach(function (el) { if ($('.l-key', el).value) $('.l-key', el).onchange(); });
+    }
+    $('#s-cust').onchange = cinfo; $('#s-online').onchange = cinfo; cinfo();
+    $('#s-add').onclick = addLine;
+    var fromOrder = S.fromOrder; S.fromOrder = null;
+    if (fromOrder) {
+      $('#s-online').checked = true; $('#s-bname').value = fromOrder.view.customer || ''; $('#s-bphone').value = fromOrder.view.phone || '';
+      (fromOrder.view.lines || []).forEach(function (l) { addLine(); var el = lines.lastChild; $('.l-key', el).value = l.key; $('.l-key', el).onchange(); $('.l-qty', el).value = l.qty; });
+      $('#s-mode').insertAdjacentHTML('beforebegin', '');
+      show($('#s-msg'), 'Making the sale for shop order ' + esc(fromOrder.fb_no) + '. The order is closed when you save.', 'info');
+      cinfo();
+    } else addLine();
+    wireModes('s-mode', function (m) { $('#s-paidbox').classList.toggle('hidden', m === 'credit'); });
+    $('#s-save').onclick = function () {
+      var ls = $$('.line', lines).map(function (el) {
+        var p = d.products.filter(function (x) { return x.key === $('.l-key', el).value; })[0];
+        var r = $('.l-rate', el).value;
+        return { key: $('.l-key', el).value, qty: $('.l-qty', el).value, rate: p && price(p) != null && Math.round(Number(r) * 100) === price(p) ? '' : r };
+      });
+      api('save', { kind: 'sale', customer_id: $('#s-cust').value, date: $('#s-date').value, lines: ls, payment_mode: modeOf('s-mode'),
+                    paid: $('#s-paid').value, reference: $('#s-ref').value, note: $('#s-note').value, online: $('#s-online').checked,
+                    bill_name: $('#s-bname').value, bill_phone: $('#s-bphone').value, from_order: fromOrder ? fromOrder.entry_id : null })
+        .then(function (r) { saleDone(r); }, function (e) { show($('#s-msg'), esc(e.message)); window.scrollTo(0, 0); });
+    };
+  }
+  function saleDone(r, email) {
+    var c = S.d.customers.filter(function (x) { return $('#s-cust') && String(x.id) === $('#s-cust').value; })[0] || {};
+    var what = r.kind === 'sales_return' ? 'Credit note' : 'Invoice';
+    $('#main').innerHTML = '<div class="card"><h2>' + what + ' ' + esc(r.fb_no) + ' saved</h2>' +
+      '<div class="msg ok">Total ' + rs(r.amount) + '. It goes into the app with this number when a Director or the FC loads the entries.</div>' +
+      '<div class="actions"><a href="' + esc(r.pdf_url) + '" target="_blank"><button class="gold">Open the PDF</button></a>' +
+      '<a href="' + esc(r.whatsapp) + '" target="_blank"><button>Send by WhatsApp</button></a></div>' +
+      '<label for="d-em">Email it to</label><div class="row"><input id="d-em" type="email" value="' + esc(email || c.email || '') + '"><button id="d-send" style="flex:0 0 auto">Send email</button></div>' +
+      '<div id="d-msg"></div><div class="actions"><button class="primary" id="d-new">' + (r.kind === 'sales_return' ? 'New return' : 'New sale') + '</button></div></div>';
+    $('#d-send').onclick = function () {
+      api('email', { entry_id: r.entry_id, to: $('#d-em').value }).then(function (x) { show($('#d-msg'), 'Emailed to ' + esc(x.to) + '.', 'ok'); },
+        function (e) { show($('#d-msg'), esc(e.message)); });
+    };
+    $('#d-new').onclick = function () { load(r.kind === 'sales_return' ? 'return' : 'sale'); };
+  }
+
+  // ---------- receipt ----------
+  function drawReceipt() {
+    var d = S.d;
+    $('#main').innerHTML = '<div class="card"><h2>Money received from a customer</h2><div id="r-msg"></div>' +
+      '<div class="row"><div><label for="r-cust">Customer</label><select id="r-cust"><option value="">Choose…</option>' +
+      d.customers.filter(function (c) { return !c.walk_in; }).map(function (c) { return opt(c.id, c.name + ' · owes ' + rs(c.balance_paise) + demo(c)); }).join('') +
+      '</select></div><div>' + dateField('r-date') + '</div></div>' +
+      '<div class="row"><div><label for="r-amt">Amount ₹</label><input id="r-amt" inputmode="decimal"></div><div><label for="r-ref">UPI or bank reference</label><input id="r-ref"></div></div>' +
+      '<label>How was it paid?</label>' + modeButtons('r-mode', MODES.slice(0, 3), 'cash') +
+      '<label for="r-note">Note (optional)</label><input id="r-note">' +
+      '<p class="hint">When loaded into the app, it is set against the customer\'s oldest unpaid invoices first.</p>' +
+      '<div class="actions"><button class="primary" id="r-save">Save receipt</button></div></div>';
+    wireModes('r-mode');
+    $('#r-save').onclick = function () {
+      api('save', { kind: 'receipt', customer_id: $('#r-cust').value, date: $('#r-date').value, amount: $('#r-amt').value, mode: modeOf('r-mode'),
+                    reference: $('#r-ref').value, note: $('#r-note').value })
+        .then(function (r) { done('Receipt ' + r.fb_no + ' saved: ' + rs(r.amount) + '.', 'receipt'); }, function (e) { show($('#r-msg'), esc(e.message)); });
+    };
+  }
+
+  // ---------- payment ----------
+  function drawPayment() {
+    var d = S.d, sup = can('purchases.add') || can('cash_bank.add'), exp = can('cash_bank.add');
+    $('#main').innerHTML = '<div class="card"><h2>Money paid out</h2><div id="p-msg"></div>' +
+      '<label>Paid to</label>' + modeButtons('p-kind', [sup ? ['payment', 'A supplier'] : null, exp ? ['expense', 'An expense'] : null].filter(Boolean), sup ? 'payment' : 'expense') +
+      '<div id="p-sup"><label for="p-supplier">Supplier</label><select id="p-supplier"><option value="">Choose…</option>' +
+      d.suppliers.map(function (s) { return opt(s.id, s.name + ' · we owe ' + rs(s.balance_paise) + demo(s)); }).join('') + '</select>' +
+      '<p class="hint">When loaded into the app, it is set against the oldest unpaid bills first.</p></div>' +
+      '<div id="p-exp" class="hidden"><div class="row"><div><label for="p-cat">What for</label><select id="p-cat"><option value="">Choose…</option>' +
+      d.expense_categories.map(function (c) { return opt(c.id, c.name); }).join('') + '</select></div>' +
+      '<div><label for="p-payee">Paid to (name)</label><input id="p-payee"></div></div>' +
+      '<label for="p-desc">Short note, for example "Gas, 2 cylinders"</label><input id="p-desc">' +
+      '<label for="p-bill">Bill no. (if any)</label><input id="p-bill"></div>' +
+      '<div class="row"><div>' + dateField('p-date') + '</div><div><label for="p-amt">Amount ₹</label><input id="p-amt" inputmode="decimal"></div>' +
+      '<div><label for="p-ref">Reference</label><input id="p-ref"></div></div>' +
+      '<label>Paid by</label>' + modeButtons('p-mode', MODES.slice(0, 3), 'cash') +
+      '<div class="actions"><button class="primary" id="p-save">Save payment</button></div></div>';
+    var setKind = function (k) { $('#p-sup').classList.toggle('hidden', k !== 'payment'); $('#p-exp').classList.toggle('hidden', k !== 'expense'); };
+    wireModes('p-kind', setKind); setKind(modeOf('p-kind')); wireModes('p-mode');
+    $('#p-save').onclick = function () {
+      var k = modeOf('p-kind');
+      api('save', { kind: k, supplier_id: $('#p-supplier').value, category_id: $('#p-cat').value, payee: $('#p-payee').value,
+                    description: $('#p-desc').value, bill_no: $('#p-bill').value, date: $('#p-date').value, amount: $('#p-amt').value,
+                    mode: modeOf('p-mode'), reference: $('#p-ref').value })
+        .then(function (r) { done((k === 'payment' ? 'Payment ' : 'Expense ') + r.fb_no + ' saved: ' + rs(r.amount) + '.', 'payment'); },
+              function (e) { show($('#p-msg'), esc(e.message)); });
+    };
+  }
+
+  // ---------- purchase ----------
+  function drawPurchase() {
+    var d = S.d;
+    $('#main').innerHTML = '<div class="card"><h2>Goods bought</h2><div id="u-msg"></div>' +
+      '<div class="row"><div><label for="u-sup">Supplier</label><select id="u-sup"><option value="">Choose…</option>' +
+      d.suppliers.map(function (s) { return opt(s.id, s.name + demo(s)); }).join('') + '</select></div><div>' + dateField('u-date') + '</div></div>' +
+      '<div class="row"><div><label for="u-bill">Supplier\'s bill no.</label><input id="u-bill"></div>' +
+      '<div><label><input type="checkbox" id="u-nobill" style="width:auto"> No supplier bill (for example the daily fish catch)</label></div></div>' +
+      '<h3>Items</h3><div id="u-lines"></div><button class="small" id="u-add">+ Add an item</button><div class="total" id="u-total">₹0.00</div>' +
+      '<label>Paid by</label>' + modeButtons('u-mode', MODES, 'credit') +
+      '<label for="u-note">Note (needed when there is no bill)</label><input id="u-note">' +
+      '<div class="actions"><button class="primary" id="u-save">Save purchase</button></div></div>';
+    var lines = $('#u-lines');
+    function addLine() {
+      var el = document.createElement('div'); el.className = 'line';
+      el.innerHTML = '<div class="row"><div style="flex:2 1 220px"><label>Item</label><select class="l-item"><option value="">Choose…</option>' +
+        d.buy_items.map(function (b) { return opt(b.id, b.name + demo(b)); }).join('') + '</select></div>' +
+        '<div><label>Qty</label><input class="l-qty" inputmode="decimal"></div><div><label>Unit</label><select class="l-unit"></select></div>' +
+        '<div><label>Rate ₹ per unit</label><input class="l-rate" inputmode="decimal"></div><button class="small x" title="Remove">✕</button></div>';
+      lines.appendChild(el);
+      $('.l-item', el).onchange = function () {
+        var b = d.buy_items.filter(function (x) { return String(x.id) === $('.l-item', el).value; })[0];
+        $('.l-unit', el).innerHTML = b ? b.units.map(function (u) { return opt(u, u, u === b.unit); }).join('') : '';
+      };
+      $('.l-qty', el).oninput = sum; $('.l-rate', el).oninput = sum;
+      $('.x', el).onclick = function () { el.remove(); sum(); };
+    }
+    function sum() { var t = 0; $$('.line', lines).forEach(function (el) { t += Math.round((Number($('.l-qty', el).value) || 0) * Math.round((Number($('.l-rate', el).value) || 0) * 100)); }); $('#u-total').textContent = rs(t); }
+    $('#u-add').onclick = addLine; addLine(); wireModes('u-mode');
+    $('#u-save').onclick = function () {
+      api('save', { kind: 'purchase', supplier_id: $('#u-sup').value, date: $('#u-date').value, bill_no: $('#u-bill').value, no_bill: $('#u-nobill').checked,
+                    payment_mode: modeOf('u-mode'), note: $('#u-note').value,
+                    lines: $$('.line', lines).map(function (el) { return { item_id: $('.l-item', el).value, qty: $('.l-qty', el).value, unit: $('.l-unit', el).value, rate: $('.l-rate', el).value }; }) })
+        .then(function (r) { done('Purchase ' + r.fb_no + ' saved: ' + rs(r.amount) + '.', 'purchase'); }, function (e) { show($('#u-msg'), esc(e.message)); });
+    };
+  }
+
+
+  // ---------- stock and cash moves ----------
+  function drawStock() {
+    var d = S.d, kinds = [can('production.add') ? ['production', 'Production'] : null, can('stock.add') ? ['wastage', 'Wastage'] : null,
+                          can('cash_bank.add') ? ['transfer', 'Cash ↔ bank'] : null].filter(Boolean);
+    var fgs = d.stock_items.filter(function (i) { return i.kind === 'finished'; }), others = d.stock_items.filter(function (i) { return i.kind !== 'finished'; });
+    $('#main').innerHTML = '<div class="card"><h2>Stock and cash moves</h2><div id="k-msg"></div>' + modeButtons('k-kind', kinds, kinds[0][0]) +
+      '<div class="row"><div>' + dateField('k-date') + '</div></div>' +
+      '<div id="k-production"><label for="k-fg">Finished product made</label><select id="k-fg"><option value="">Choose…</option>' +
+        fgs.map(function (i) { return opt(i.id, i.name + demo(i)); }).join('') + '</select>' +
+        '<h3>Made</h3><div id="k-outs"></div><h3>What went in</h3><div id="k-ins"></div><button class="small" id="k-addin">+ Add an ingredient</button>' +
+        '<p class="hint">Empty bottles and pouches for the packs are taken by the app itself, as on its Production screen.</p></div>' +
+      '<div id="k-wastage" class="hidden"><label for="k-what">Item lost or spoilt</label><select id="k-what"><option value="">Choose…</option>' +
+        d.products.map(function (p) { return opt(p.key, p.name + demo(p) + ' · ' + p.stock + (p.pack_id ? ' packs' : ' ' + p.unit) + ' left'); }).join('') +
+        others.map(function (i) { return opt('s' + i.id, i.name + demo(i) + ' · ' + Math.round(i.stock * 1000) / 1000 + ' ' + i.base_unit + ' left'); }).join('') + '</select>' +
+        '<div class="row"><div><label for="k-wq">How much</label><input id="k-wq" inputmode="decimal"></div><div><label for="k-wu">Unit</label><select id="k-wu"></select></div></div>' +
+        '<label for="k-why">Reason</label><input id="k-why" placeholder="For example: jar broken, spoilt"></div>' +
+      '<div id="k-transfer" class="hidden"><div class="row"><div><label for="k-from">From</label><select id="k-from">' + d.money.map(function (m) { return opt(m.id, m.name); }).join('') + '</select></div>' +
+        '<div><label for="k-to">To</label><select id="k-to">' + d.money.map(function (m, i) { return opt(m.id, m.name, i === 1); }).join('') + '</select></div></div>' +
+        '<div class="row"><div><label for="k-amt">Amount ₹</label><input id="k-amt" inputmode="decimal"></div><div><label for="k-ref">Reference (deposit slip)</label><input id="k-ref"></div></div></div>' +
+      '<label for="k-note">Note (optional)</label><input id="k-note">' +
+      '<div class="actions"><button class="primary" id="k-save">Save</button></div></div>';
+    var setKind = function (k) { ['production', 'wastage', 'transfer'].forEach(function (x) { $('#k-' + x).classList.toggle('hidden', x !== k); }); };
+    wireModes('k-kind', setKind); setKind(modeOf('k-kind'));
+    $('#k-fg').onchange = function () {
+      var id = Number($('#k-fg').value);
+      $('#k-outs').innerHTML = d.products.filter(function (p) { return p.item_id === id; }).map(function (p) {
+        return '<div class="row"><div style="flex:2 1 220px">' + esc(p.name) + '</div><div><input class="o-qty" data-key="' + esc(p.key) + '" inputmode="decimal" placeholder="' + (p.pack_id ? 'Packs' : p.unit) + '"></div></div>';
+      }).join('') || '<p class="hint">No packs are set up for this product.</p>';
+    };
+    var ins = $('#k-ins');
+    function addIn() {
+      var el = document.createElement('div'); el.className = 'line';
+      el.innerHTML = '<div class="row"><div style="flex:2 1 220px"><select class="i-item"><option value="">Choose…</option>' +
+        others.map(function (i) { return opt(i.id, i.name + demo(i) + ' · ' + Math.round(i.stock * 1000) / 1000 + ' ' + i.base_unit); }).join('') + '</select></div>' +
+        '<div><input class="i-qty" inputmode="decimal" placeholder="Qty"></div><div><select class="i-unit"></select></div><button class="small x">✕</button></div>';
+      ins.appendChild(el);
+      $('.i-item', el).onchange = function () { var it = others.filter(function (x) { return String(x.id) === $('.i-item', el).value; })[0];
+        $('.i-unit', el).innerHTML = it ? it.units.map(function (u) { return opt(u, u, u === it.unit); }).join('') : ''; };
+      $('.x', el).onclick = function () { el.remove(); };
+    }
+    $('#k-addin').onclick = addIn; addIn();
+    $('#k-what').onchange = function () {
+      var v = $('#k-what').value, it = v.charAt(0) === 's' ? others.filter(function (x) { return 's' + x.id === v; })[0] : null,
+          pr = d.products.filter(function (x) { return x.key === v; })[0];
+      $('#k-wu').innerHTML = it ? it.units.map(function (u) { return opt(u, u, u === it.base_unit); }).join('') : pr ? opt('', pr.pack_id ? 'packs' : pr.unit) : '';
+    };
+    $('#k-save').onclick = function () {
+      var k = modeOf('k-kind'), p = { kind: k, date: $('#k-date').value, note: $('#k-note').value };
+      if (k === 'production') {
+        p.output_item_id = $('#k-fg').value;
+        p.outputs = $$('.o-qty').map(function (x) { return { key: x.dataset.key, qty: x.value }; });
+        p.inputs = $$('.line', ins).map(function (el) { return { item_id: $('.i-item', el).value, qty: $('.i-qty', el).value, unit: $('.i-unit', el).value }; });
+      } else if (k === 'wastage') { p.what = $('#k-what').value; p.qty = $('#k-wq').value; p.unit = $('#k-wu').value; p.reason = $('#k-why').value; }
+      else { p.from_account_id = $('#k-from').value; p.to_account_id = $('#k-to').value; p.amount = $('#k-amt').value; p.reference = $('#k-ref').value; }
+      api('save', p).then(function (r) { done(KIND[k] + ' ' + r.fb_no + ' saved.', 'stock'); }, function (e) { show($('#k-msg'), esc(e.message)); window.scrollTo(0, 0); });
+    };
+  }
+
+  // ---------- sales return ----------
+  function drawReturn() {
+    var d = S.d;
+    $('#main').innerHTML = '<div class="card"><h2>Goods returned by a customer</h2><div id="t-msg"></div>' +
+      '<div class="row"><div><label for="t-inv">Invoice</label><select id="t-inv"><option value="">Choose…</option>' +
+      d.invoices.map(function (i) { return opt(i.invoice_no, i.invoice_no + ' · ' + fd(i.date) + ' · ' + i.customer + demo(i)); }).join('') + '</select></div>' +
+      '<div>' + dateField('t-date') + '</div></div><div id="t-lines"></div>' +
+      '<label>The goods are</label>' + modeButtons('t-cond', [['restock', 'Fine: back into stock'], ['discard', 'Spoilt: thrown away']], 'restock') +
+      '<label for="t-why">Reason</label><input id="t-why">' +
+      '<p class="hint">You get a credit note FB-CN-… for the customer. The amount goes on their account; refunds are made in the app by the accounts team.</p>' +
+      '<div class="actions"><button class="primary" id="t-save">Save and make the credit note</button></div></div>';
+    wireModes('t-cond');
+    $('#t-inv').onchange = function () {
+      var inv = d.invoices.filter(function (i) { return i.invoice_no === $('#t-inv').value; })[0];
+      $('#t-lines').innerHTML = inv ? '<h3>How much came back</h3>' + inv.lines.map(function (l) {
+        var sold = l.packs != null ? l.packs : l.qty;
+        return '<div class="row"><div style="flex:2 1 220px">' + esc(l.name) + '<div class="hint">Sold ' + sold + (l.unit ? ' ' + esc(l.unit) : '') + (l.returned ? ', ' + l.returned + ' already back' : '') + '</div></div>' +
+          '<div><input class="t-q" data-line="' + l.line_no + '" inputmode="decimal" placeholder="' + (l.unit ? esc(l.unit) : 'Packs') + '"></div></div>';
+      }).join('') : '';
+    };
+    $('#t-save').onclick = function () {
+      var inv = d.invoices.filter(function (i) { return i.invoice_no === $('#t-inv').value; })[0];
+      api('save', { kind: 'sales_return', invoice_no: $('#t-inv').value, date: $('#t-date').value, condition: modeOf('t-cond'), reason: $('#t-why').value,
+                    lines: $$('.t-q').map(function (x) { return { line_no: Number(x.dataset.line), qty: x.value }; }) })
+        .then(function (r) { var c = d.customers.filter(function (x) { return inv && x.id === inv.customer_id; })[0]; saleDone(r, c && c.email); },
+              function (e) { show($('#t-msg'), esc(e.message)); window.scrollTo(0, 0); });
+    };
+  }
+
+  // ---------- shop order (phone or WhatsApp) ----------
+  function drawOrder() {
+    var d = S.d, packs = d.products.filter(function (p) { return p.pack_id && p.in_shop; });
+    $('#main').innerHTML = '<div class="card"><h2>Shop order by phone or WhatsApp</h2><div id="o-msg"></div>' +
+      '<p class="hint">For orders taken while the online shop is down. Delivered already and paid? Use Sale with "Online shop order" ticked instead, or press "Make the sale" on the order in Entries.</p>' +
+      '<div class="row"><div><label for="o-name">Customer name</label><input id="o-name"></div><div><label for="o-phone">Mobile</label><input id="o-phone" inputmode="tel"></div></div>' +
+      '<label>Delivery or pickup</label>' + modeButtons('o-ful', [['delivery', 'Delivery'], ['pickup', 'Pickup']], 'delivery') +
+      '<div id="o-addr"><div class="row"><div style="flex:3 1 260px"><label for="o-address">Address</label><input id="o-address"></div><div><label for="o-pin">PIN code</label><input id="o-pin" inputmode="numeric" maxlength="6"></div></div></div>' +
+      '<h3>Items (online prices)</h3>' + (packs.length ? packs.map(function (p) {
+        return '<div class="row"><div style="flex:2 1 220px">' + esc(p.name) + demo(p) + '<div class="hint">' + rs(p.online_paise || p.retail_paise) + ' · ' + p.stock + ' left' + (p.cod_allowed ? '' : ' · UPI only') + '</div></div>' +
+          '<div><input class="o-q" data-key="' + esc(p.key) + '" inputmode="numeric" placeholder="Packs"></div></div>'; }).join('') : '<p class="hint">No packs are on the shop.</p>') +
+      '<label>Pay by</label>' + modeButtons('o-pay', [['upi', 'UPI'], ['cod', 'Cash on delivery']], 'upi') +
+      '<div class="row"><div><label for="o-ref">UPI reference (if paid)</label><input id="o-ref"></div><div><label for="o-note">Note</label><input id="o-note"></div></div>' +
+      '<div class="actions"><button class="primary" id="o-save">Save order</button></div></div>';
+    wireModes('o-ful', function (m) { $('#o-addr').classList.toggle('hidden', m === 'pickup'); }); wireModes('o-pay');
+    $('#o-save').onclick = function () {
+      api('save', { kind: 'shop_order', name: $('#o-name').value, phone: $('#o-phone').value, fulfil: modeOf('o-ful'), address: $('#o-address').value,
+                    pin_code: $('#o-pin').value, pay_method: modeOf('o-pay'), upi_ref: $('#o-ref').value, note: $('#o-note').value,
+                    lines: $$('.o-q').map(function (x) { return { key: x.dataset.key, qty: x.value }; }) })
+        .then(function (r) { done('Shop order ' + r.fb_no + ' saved: ' + rs(r.amount) + '.', 'order'); }, function (e) { show($('#o-msg'), esc(e.message)); window.scrollTo(0, 0); });
+    };
+  }
+
+  // ---------- journal note ----------
+  function drawNote() {
+    $('#main').innerHTML = '<div class="card"><h2>Journal note for the FC</h2><div id="n-msg"></div>' +
+      '<p class="hint">Anything that has money in it but fits none of the other forms, for example "Partner paid the electrician ₹500 from their own pocket". ' +
+      'It goes into the app as a draft journal for the FC to complete and post.</p>' +
+      '<div class="row"><div>' + dateField('n-date') + '</div><div><label for="n-amt">Amount ₹ (optional)</label><input id="n-amt" inputmode="decimal"></div></div>' +
+      '<label for="n-text">What happened</label><textarea id="n-text"></textarea>' +
+      '<div class="actions"><button class="primary" id="n-save">Save note</button></div></div>';
+    $('#n-save').onclick = function () {
+      api('save', { kind: 'journal_note', date: $('#n-date').value, amount: $('#n-amt').value, text: $('#n-text').value })
+        .then(function (r) { done('Journal note ' + r.fb_no + ' saved.', 'note'); }, function (e) { show($('#n-msg'), esc(e.message)); });
+    };
+  }
+
+  function done(text, tab) {
+    load(tab).then(function () { var c = $('#main .card'); if (c) c.insertAdjacentHTML('afterbegin', '<div class="msg ok">' + esc(text) + '</div>'); });
+  }
+
+  // ---------- balances ----------
+  function drawBalances() {
+    var d = S.d, money = can('power.see_totals') || d.me.protected;
+    var tbl = function (head, rows) { return '<div class="tablewrap"><table><thead><tr>' + head.map(function (h) { return '<th' + (/₹|left/i.test(h) ? ' class="n"' : '') + '>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + (rows.join('') || '<tr><td colspan="' + head.length + '">None</td></tr>') + '</tbody></table></div>'; };
+    $('#main').innerHTML = '<div class="card"><h2>Balances and stock</h2><p class="hint">From the app\'s copy of ' + fdt(d.taken_at) + ', moved on by the fallback entries not yet in the app.</p>' +
+      '<input id="b-q" placeholder="Search…">' +
+      '<h3>Customers who owe us</h3>' + tbl(['Customer', 'Phone', 'Owes ₹'], d.customers.filter(function (c) { return c.balance_paise !== 0; })
+        .sort(function (a, b) { return b.balance_paise - a.balance_paise; })
+        .map(function (c) { return '<tr data-q="' + esc((c.name + ' ' + (c.phone || '')).toLowerCase()) + '"><td>' + esc(c.name) + (c.is_demo ? '<span class="demo">DEMO</span>' : '') + '</td><td>' + esc(c.phone || '') + '</td><td class="n">' + rs(c.balance_paise) + '</td></tr>'; })) +
+      '<h3>Stock to sell</h3>' + tbl(['Item', 'Left'], d.products.map(function (p) { return '<tr data-q="' + esc(p.name.toLowerCase()) + '"><td>' + esc(p.name) + (p.is_demo ? '<span class="demo">DEMO</span>' : '') + '</td><td class="n">' + p.stock + (p.pack_id ? '' : ' ' + esc(p.unit)) + '</td></tr>'; })) +
+      (money ? '<h3>Cash and bank</h3>' + tbl(['Account', 'Balance ₹'], d.money.map(function (m) { return '<tr data-q="' + esc(m.name.toLowerCase()) + '"><td>' + esc(m.name) + '</td><td class="n">' + rs(m.balance_paise) + '</td></tr>'; })) +
+        '<h3>Suppliers we owe</h3>' + tbl(['Supplier', 'We owe ₹'], d.suppliers.filter(function (s) { return s.balance_paise !== 0; }).map(function (s) { return '<tr data-q="' + esc(s.name.toLowerCase()) + '"><td>' + esc(s.name) + (s.is_demo ? '<span class="demo">DEMO</span>' : '') + '</td><td class="n">' + rs(s.balance_paise) + '</td></tr>'; })) +
+        '<h3>Raw materials and packaging</h3>' + tbl(['Item', 'Left'], d.buy_items.map(function (b) { return '<tr data-q="' + esc(b.name.toLowerCase()) + '"><td>' + esc(b.name) + '</td><td class="n">' + Math.round(b.stock * 1000) / 1000 + ' ' + esc(b.base_unit) + '</td></tr>'; })) : '') +
+      '</div>';
+    $('#b-q').oninput = function () { var q = this.value.toLowerCase(); $$('tr[data-q]').forEach(function (r) { r.classList.toggle('hidden', q && r.dataset.q.indexOf(q) < 0); }); };
+  }
+
+  // ---------- entries ----------
+  function drawEntries() {
+    var d = S.d;
+    $('#main').innerHTML = '<div class="card"><h2>' + (d.me.protected ? 'All fallback entries' : 'My fallback entries') + '</h2><div id="e-msg"></div>' +
+      (d.entries.length ? '<div class="tablewrap"><table><thead><tr><th>No.</th><th>Kind</th><th>Date</th><th>Customer or supplier</th><th class="n">Amount</th><th>Status</th><th></th></tr></thead><tbody>' +
+        d.entries.map(function (e, i) {
+          var st = String(e.status).split(' ')[0];
+          return '<tr><td><b>' + esc(e.fb_no) + '</b><div class="hint">' + esc(e.entered_by) + '</div></td><td>' + KIND[e.kind] + '</td><td>' + fd(e.date) + '</td><td>' + esc(e.party) + '</td>' +
+            '<td class="n">' + rs(e.amount) + '</td><td><span class="badge ' + st + '">' + esc(e.status) + '</span>' + (e.app_ref ? '<div class="hint">In the app: ' + esc(e.app_ref) + '</div>' : '') +
+            (e.message ? '<div class="hint">' + esc(e.message) + '</div>' : '') + '</td><td>' +
+            (e.pdf_url ? '<a href="' + esc(e.pdf_url) + '" target="_blank"><button class="small">PDF</button></a> <button class="small" data-em="' + i + '">Email</button> ' : '') +
+            (e.kind === 'shop_order' && ['Waiting', 'Failed'].indexOf(e.status) >= 0 && can('sales.add') ? '<button class="small" data-ms="' + i + '">Make the sale</button> ' : '') +
+            (['Waiting', 'Failed'].indexOf(e.status) >= 0 ? '<button class="small" data-cx="' + i + '">Cancel</button> ' : '') +
+            (d.me.protected && e.status === 'Failed' ? '<button class="small" data-dh="' + i + '">Done by hand</button>' : '') + '</td></tr>';
+        }).join('') + '</tbody></table></div>' : '<p>No fallback entries yet.</p>') + '</div>';
+    $$('[data-cx]').forEach(function (b) { b.onclick = function () {
+      var e = d.entries[b.dataset.cx], why = prompt('Why cancel ' + e.fb_no + '?');
+      if (why) api('cancel', { entry_id: e.entry_id, reason: why }).then(function () { load('entries'); }, function (x) { show($('#e-msg'), esc(x.message)); });
+    }; });
+    $$('[data-dh]').forEach(function (b) { b.onclick = function () {
+      var e = d.entries[b.dataset.dh], note = prompt('Entered by hand in the app as (its number):');
+      if (note != null) api('done_by_hand', { entry_id: e.entry_id, note: note }).then(function () { load('entries'); }, function (x) { show($('#e-msg'), esc(x.message)); });
+    }; });
+    $$('[data-ms]').forEach(function (b) { b.onclick = function () {
+      S.fromOrder = d.entries[b.dataset.ms]; S.tab = 'sale';
+      $$('#nav button').forEach(function (x) { x.classList.toggle('on', x.dataset.t === 'sale'); }); draw();
+    }; });
+    $$('[data-em]').forEach(function (b) { b.onclick = function () {
+      var e = d.entries[b.dataset.em], to = prompt('Email ' + e.fb_no + ' to:', (e.view && e.view.email) || '');
+      if (to) api('email', { entry_id: e.entry_id, to: to }).then(function (x) { show($('#e-msg'), 'Emailed to ' + esc(x.to) + '.', 'ok'); }, function (x) { show($('#e-msg'), esc(x.message)); });
+    }; });
+  }
+
+  // ---------- load into app ----------
+  function drawLoad() {
+    var waiting = S.d.entries.filter(function (e) { return e.status === 'Waiting' || e.status === 'Failed'; }).length;
+    $('#main').innerHTML = '<div class="card"><h2>Load into app</h2>' +
+      '<p>Once the app is working again, press the button. Each fallback entry is posted in the app with its FB number, as the person who entered it, and checked against their rights. ' +
+      'An entry already loaded is never posted again, so it is safe to press more than once.</p>' +
+      '<div class="msg info">' + waiting + ' ' + (waiting === 1 ? 'entry is' : 'entries are') + ' waiting to be loaded.</div>' +
+      '<div class="actions"><button class="primary" id="l-go"' + (waiting ? '' : ' disabled') + '>Load into app</button></div><div id="l-res"></div></div>';
+    $('#l-go').onclick = function () {
+      api('load').then(function (r) {
+        var html = '<div class="msg ' + (r.failed.length ? 'error' : 'ok') + '">' + r.loaded + ' posted in the app' + (r.already ? ', ' + r.already + ' were already there' : '') +
+          (r.failed.length ? ', ' + r.failed.length + ' could not be posted (below)' : '') + '.' + (r.left ? ' ' + r.left + ' are left: press the button again.' : '') + '</div>';
+        if (r.failed.length) html += '<table><thead><tr><th>No.</th><th>Kind</th><th>Who</th><th>Why</th></tr></thead><tbody>' + r.failed.map(function (f) {
+          return '<tr><td>' + esc(f.fb_no) + '</td><td>' + esc(f.kind) + '</td><td>' + esc(f.party) + '</td><td>' + esc(f.error) + '</td></tr>'; }).join('') + '</tbody></table>' +
+          '<p class="hint">Fix these in the app (or enter them by hand there and mark them "Done by hand" in Entries), then press the button again.</p>';
+        load('load').then(function () { $('#l-res').innerHTML = html; });
+      }, function (e) { show($('#l-res'), esc(e.message)); });
+    };
+  }
+
+  S.token = store.get('fbtoken');
+  if (S.token) load(); else signIn();
+})();
+</script>
+</body>
+</html>

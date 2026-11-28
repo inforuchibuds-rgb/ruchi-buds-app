@@ -1,6 +1,6 @@
 # Super users and who can see Users and privileges
 
-Version 1.0 · 29-Nov-2026 · goes with sql/01 version 1.2 and users.js version 1.3
+Version 1.0 · 29-Nov-2026 · goes with sql/01 version 1.3 and users.js version 1.3
 
 ## What this adds
 

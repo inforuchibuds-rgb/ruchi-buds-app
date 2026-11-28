@@ -12,6 +12,7 @@
   'use strict';
   const RB = window.RB, $ = RB.$, $$ = RB.$$, esc = RB.esc;
   const C = (RB.cashbank = {});
+  C.ddOk = {};  // month-end step 2: rates checked, per month, for this visit
 
   const MODES = { cash: 'Cash', upi: 'UPI', bank: 'Bank', credit: 'Credit (pay later)' };
   const STATUS = { awaiting_approval: 'Waiting for approval', posted: 'Posted', refused: 'Refused', reversed: 'Reversed' };
@@ -618,22 +619,66 @@
   async function provisionCard(el, month, again) {
     const x = await RB.rpc('rb_provision_preview', { p_month: month });
     const posted = x.posted, chg = Number(x.change_paise);
+    // The rates are checked before every posting. The FC or a Director can
+    // change them right here (or any time in Settings); a blank rate is 0%.
+    const canRates = RB.has('power.doubtful_debt_rates') && !posted;
+    const notEntered = x.rates_entered === false;
+    const okKey = month + (x.demo ? '-demo' : ''), ok = !!C.ddOk[okKey];
+    const pctShow = (p) => Number(p) + '%' + (notEntered && !Number(p) ? ' <small class="muted">(not entered)</small>' : '');
+    const pctCell = (key, p) => (canRates && !ok ? '<input data-dd="' + key + '" type="number" min="0" max="100" step="0.01" placeholder="0" value="' + esc(Number(p)) + '" style="max-width:90px" aria-label="Rate %">' : pctShow(p));
     el.innerHTML = '<h2>Step 2 · Provision for doubtful debts</h2>' +
       (x.demo ? '<div class="msg info">No real customer balances yet, so this works on the DEMO records.</div>' : '') +
-      (x.rates_example ? '<div class="msg error">The rates below are only an example. Ask the CA for the rates and enter them in Settings → Expenses and month-end before posting for real.</div>' : '') +
-      (x.rates_all_zero ? '<div class="msg info">All rates are 0%, so no provision is needed. Enter the CA\'s rates in Settings.</div>' : '') +
+      (notEntered ? '<div class="msg error">Doubtful-debt % not entered yet' + (x.rates_all_zero ? ', so 0% is being used for every band. ' : '. The rates shown are test values. ') +
+        (canRates ? 'Enter the CA\'s rates below, or press "Use these rates" if they are right.' : 'Ask the FC or a Director to enter the CA\'s rates.') + '</div>' : '') +
+      (x.rates_example ? '<div class="msg error">The rates below are only an example. Ask the CA for the rates and enter them before posting for real.</div>' : '') +
+      (x.rates_all_zero && !notEntered ? '<div class="msg info">All rates are 0%, so no provision is needed.</div>' : '') +
       '<p class="muted">Customer balances at ' + RB.fmtDate(x.month_end) + ', by how many days past the due date. The CA\'s rate for each band gives the provision needed; only the change from last time is posted.' +
-      (x.rates_note ? ' Rates: ' + esc(x.rates_note.replace(/\.+$/, '')) + '.' : '') + '</p>' +
+      (x.rates_note ? ' Rates: ' + esc(x.rates_note.replace(/\.+$/, '')) + '.' : '') +
+      (x.rates_set_at ? ' Rates last saved' + (x.rates_set_by ? ' by ' + esc(x.rates_set_by) : '') + ' on ' + RB.fmtDateTime(x.rates_set_at) + '.' : '') + '</p>' +
       '<div class="grid-wrap"><table class="ticks"><thead><tr><th>Age band</th><th>Owed</th><th>Rate</th><th>Provision</th></tr></thead><tbody>' +
-      x.bands.map((b) => '<tr><td>' + esc(b.label) + '</td><td>' + RB.rupees(b.amount_paise) + '</td><td>' + Number(b.pct) + '%</td><td>' + RB.rupees(b.provision_paise) + '</td></tr>').join('') +
-      '<tr><td>' + esc(x.other.label) + '</td><td>' + RB.rupees(x.other.amount_paise) + '</td><td>' + Number(x.other.pct) + '%</td><td>' + RB.rupees(x.other.provision_paise) + '</td></tr>' +
+      x.bands.map((b, i) => '<tr><td>' + esc(b.label) + '</td><td>' + RB.rupees(b.amount_paise) + '</td><td>' + pctCell(i, b.pct) + '</td><td>' + RB.rupees(b.provision_paise) + '</td></tr>').join('') +
+      '<tr><td>' + esc(x.other.label) + '</td><td>' + RB.rupees(x.other.amount_paise) + '</td><td>' + pctCell('other', x.other.pct) + '</td><td>' + RB.rupees(x.other.provision_paise) + '</td></tr>' +
       '</tbody></table></div>' +
+      (posted ? '' : '<div class="msg info" id="pv-check"><b>Check the rates before posting.</b> ' +
+        (ok ? '✅ Rates checked for ' + esc(monthName(month)) + '.'
+          : (canRates ? 'Change any rate above if needed (a blank rate is 0%), then press a button below. The day limits of the bands are changed in Settings.'
+              : 'Only the FC or a Director can change the rates. If they look wrong, ask them before posting.') +
+            '<div class="actions">' + (canRates ? '<button type="button" id="pv-suggest" title="0% up to 90 days, 10% for 91 to 180, 50% for 181 to 365, 100% over 365">Fill suggested rates</button>' +
+              '<button type="button" class="primary" id="pv-saverates" hidden>Save new rates and use them</button>' : '') +
+            '<button type="button" class="primary" id="pv-userates">' + (canRates ? 'Use these rates' : 'These rates are correct') + '</button></div>') + '</div>') +
       '<div class="row facts">' + fact('Provision needed', RB.rupees(x.required_paise)) + fact('Already held', RB.rupees(x.existing_paise)) +
       fact(chg >= 0 ? 'To add (expense)' : 'To write back (income)', '<span style="font-size:1.2rem">' + RB.rupees(Math.abs(chg)) + '</span>') + '</div>' +
       (x.customers.length ? '<details><summary>By customer (' + x.customers.length + ')</summary><table class="ticks"><thead><tr><th>Customer</th><th>Balance</th><th>Provision</th></tr></thead><tbody>' +
         x.customers.map((c) => '<tr><td>' + esc(c.code + ' ' + c.name) + '</td><td>' + RB.rupees(c.balance_paise) + '</td><td>' + RB.rupees(c.provision_paise) + '</td></tr>').join('') + '</tbody></table></details>' : '') +
       '<div class="actions">' + (posted ? '<p>✅ Posted as <b>' + esc(posted.run_no) + '</b>.</p><button class="danger" id="pv-rev">Reverse this run</button>'
-        : '<button class="primary" id="pv-post">Post the provision' + (chg ? ' (' + (chg > 0 ? '+' : '−') + RB.rupees(Math.abs(chg)) + ')' : '') + '</button>') + '</div>';
+        : '<button class="primary" id="pv-post"' + (ok ? '' : ' disabled title="Check the rates first"') + '>Post the provision' + (chg ? ' (' + (chg > 0 ? '+' : '−') + RB.rupees(Math.abs(chg)) + ')' : '') + '</button>') + '</div>';
+    // Rates as typed in the table (blank = 0%), and whether they differ from the saved ones.
+    const typed = () => {
+      const get = (k) => { const i = $('[data-dd="' + k + '"]', el); return i.value === '' ? 0 : Number(i.value); };
+      return { bands: x.bands.map((b, i) => ({ upto: b.upto, pct: get(i) })), other: get('other') };
+    };
+    const sync = () => {
+      const t = typed(), d = t.other !== Number(x.other.pct) || t.bands.some((b, i) => b.pct !== Number(x.bands[i].pct));
+      $('#pv-saverates', el).hidden = !d; $('#pv-userates', el).hidden = d;
+    };
+    $$('[data-dd]', el).forEach((i) => i.addEventListener('input', sync));
+    const saveRates = async () => {
+      const t = typed();
+      if (t.bands.concat([{ pct: t.other }]).some((b) => !(b.pct >= 0 && b.pct <= 100))) throw new Error('Each rate must be between 0 and 100%.');
+      await RB.rpc('rb_save_doubtful_debt_rates', { p: { doubtful_debt_bands: t.bands, doubtful_debt_other_pct: t.other } });
+      if (RB.loadTicker) RB.loadTicker(true);
+    };
+    on(el, '#pv-suggest', () => {
+      RB.ddSuggest(x.bands.map((b) => ({ upto: b.upto, pct: b.pct }))).forEach((b, i) => { $('[data-dd="' + i + '"]', el).value = b.pct; });
+      sync(); RB.toast('Suggested rates filled in. Nothing is saved until you press Save new rates');
+    });
+    on(el, '#pv-saverates', async () => {
+      try { await saveRates(); C.ddOk[okKey] = true; RB.toast('Rates saved'); again(); } catch (e) { RB.toast(e.message, true); }
+    });
+    // The FC or a Director confirming rates that were never entered also records them as entered.
+    on(el, '#pv-userates', async () => {
+      try { if (canRates && notEntered) await saveRates(); C.ddOk[okKey] = true; again(); } catch (e) { RB.toast(e.message, true); }
+    });
     on(el, '#pv-post', async () => {
       try {
         if (!(await RB.confirm('Post step 2 for ' + monthName(month) + '?', 'Sets the provision for doubtful debts to ' + RB.rupees(x.required_paise) + '.'))) return;
@@ -643,7 +688,7 @@
     on(el, '#pv-rev', async () => {
       try {
         const why = await askReason('Reverse ' + posted.run_no, 'Takes this provision change back out, for example to run it again with new rates.'); if (!why) return;
-        await RB.rpc('rb_reverse_month_end', { p_id: posted.id, p_reason: why }); RB.toast('Reversed'); again();
+        await RB.rpc('rb_reverse_month_end', { p_id: posted.id, p_reason: why }); delete C.ddOk[okKey]; RB.toast('Reversed'); again();
       } catch (e) { RB.toast(e.message, true); }
     });
   }

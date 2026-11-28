@@ -1,6 +1,6 @@
 /**
  * =====================================================================
- * RUCHI BUDS APP · Code.gs · Version 1.3 · 27-Nov-2026
+ * RUCHI BUDS APP · Code.gs · Version 1.4 · 28-Nov-2026
  * One Google Apps Script for:
  *   - nightlyBackup(): copies every table to a dated folder in Google
  *     Drive ("Ruchi Buds Backups/2026-11-26") and keeps the last 30 days.
@@ -20,6 +20,11 @@
  *     (Online shop orders -> Shop set-up -> Alerts) about new paid and
  *     cash-on-delivery orders and UPI payments to check. Their phone's
  *     mail app shows it as a notification.
+ *   emergencyWorkbook() (in Fallback.gs, 1.4): every night about 3 AM,
+ *     the emergency workbook "Ruchi Buds Emergency" in Drive, with an
+ *     Excel copy on Sunday nights, and the data for the fallback app.
+ *   doGet() (in Fallback.gs, 1.4): the fallback app, for when the app is
+ *     down. See docs/fallback-setup-guide.md.
  *
  * Set-up (once): Project Settings -> Script Properties, add
  *   SUPABASE_URL          your Project URL
@@ -326,17 +331,19 @@ function notify_(subject, body) {
  * Run once. Creates the timers (India time):
  *   02:00-03:00 nightly backup, 06:00-07:00 keep-awake ping,
  *   Mondays 04:00-05:00 the weekly Google Sheets copy,
- *   every 5 minutes the online shop alerts.
+ *   every 5 minutes the online shop alerts,
+ *   03:00-04:00 the emergency workbook (Excel copy on Sunday nights).
  * Running it again replaces the timers, so it is safe to repeat.
  */
 function setupTriggers() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (['nightlyBackup', 'keepAwake', 'weeklySheetsCopy', 'shopAlerts'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
+    if (['nightlyBackup', 'keepAwake', 'weeklySheetsCopy', 'shopAlerts', 'emergencyWorkbook'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('nightlyBackup').timeBased().everyDays(1).atHour(2).inTimezone('Asia/Kolkata').create();
   ScriptApp.newTrigger('keepAwake').timeBased().everyDays(1).atHour(6).inTimezone('Asia/Kolkata').create();
   ScriptApp.newTrigger('weeklySheetsCopy').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(4).inTimezone('Asia/Kolkata').create();
   ScriptApp.newTrigger('shopAlerts').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('emergencyWorkbook').timeBased().everyDays(1).atHour(3).inTimezone('Asia/Kolkata').create();
   keepAwake();
   Logger.log('Timers set. The first backup runs tonight between 2 and 3 AM. Run nightlyBackup and weeklySheetsCopy now to test them.');
 }

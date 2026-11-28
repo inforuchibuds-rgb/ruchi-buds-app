@@ -63,6 +63,11 @@ Run them **early in the following month**, after the month's last bills are in (
 2. Each group gets the CA's percentage, set in Settings. Balances that are not on an invoice, such as opening balances, have their own percentage.
 3. Only the **change** from the provision already held is posted. An increase is an expense; a decrease is written back.
 4. The DEMO rates are **only an example**, and the screen says so in red until you enter the CA's rates.
+5. **Only the FC or a Director** can enter or change the rates (the new right *Doubtful-debt rates*). They can do it at any time in **Settings → Expenses and month-end**, or right on the Step 2 card.
+6. **The rates are checked before every posting.** Step 2 shows each rate in the table. **Post the provision** stays greyed out until someone presses **Use these rates** (or **These rates are correct** for an Accountant), or the FC/Director changes a rate and presses **Save new rates and use them**. Each run keeps the rates it used.
+7. **A blank rate counts as 0%.** Until the rates have been saved once, the yellow running line says *Doubtful-debt % not entered yet* and the Step 2 card shows a red reminder.
+8. **Fill suggested rates** puts in 0% up to 90 days past due, 10% for 91 to 180, 50% for 181 to 365 and 100% over 365 days. It is only a starting point: nothing is saved until you press Save.
+9. **At go-live** every rate goes back to 0% (rates saved before go-live are test values) and the reminder shows again until the real rates are saved.
 
 Either step can be reversed with a reason and run again. While step 1 is posted for a month, that month's batches cannot be reversed. Reverse the step first, then the batch, then run the step again.
 
@@ -116,7 +121,7 @@ The home menu now shows **Cash, bank and expenses** without a "Module 6" label.
 1. **Cash, bank and expenses → Set-up**: give each bank account its real name, bank and last 4 digits, and switch on the ones you use. Switch on **Petty cash** if you keep one.
 2. **Set-up → Expense categories**: check the list. Add any you need (for example "Packaging design") with the right account.
 3. **Set-up → Month-end step 1 set-up**: check which kitchen cost accounts are ticked. Enter the normal monthly output once the CA confirms it.
-4. **Settings → Expenses and month-end**: set the approval limit (the DEMO uses ₹10,000). Enter the CA's rates when you have them, then press **Save settings**.
+4. **Settings → Expenses and month-end**: set the approval limit (the DEMO uses ₹10,000). The FC or a Director enters the CA's rates when they have them, then presses **Save settings** (or tick *These are the real rates* to keep them unchanged).
 5. **Users → Categories and access**: check the **Cash, bank and expenses** row for each category. By default:
    - Managers can view and add.
    - The Accountant, FC and Directors can do everything.
