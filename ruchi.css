@@ -130,6 +130,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .badge.invited { background: var(--cream); color: var(--brown); }
 .badge.locked { background: #FDECEC; color: var(--error); }
 .badge.inactive { background: #EEE; color: #666; }
+.badge.super { background: var(--ruchi-yellow); color: var(--brown); }
 .badge.protected { background: var(--ruchi-yellow); color: var(--brown); }
 
 /* ---------- tabs ---------- */

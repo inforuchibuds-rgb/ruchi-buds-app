@@ -50,7 +50,7 @@
       'Pick the dates at the top. Print or download any report.'],
     users: ['Users',
       'Invite people, choose their category and learning phase, reset passwords, and tick what each category may do.',
-      'Directors and the FC always keep full access.'],
+      'Directors and the FC keep full access. A super user can stop a chosen Director or the FC seeing Users and privileges; they keep every other right. See the Super users tab.'],
     settings: ['Settings',
       'Firm details, partners and their shares, GST, approval limits, wrong-password limit, automatic sign-out, backups and demo data.'],
     audit: ['Audit log',

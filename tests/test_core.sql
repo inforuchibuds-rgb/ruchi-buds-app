@@ -142,4 +142,89 @@ select rb_save_settings('{"firm_name": "Ruchi Buds"}');
 select t_ok((select idle_signout_minutes from app_settings) = 0, 'Saving other settings keeps it');
 select rb_save_settings('{"idle_signout_minutes": 30}');
 reset role;
+
+-- 12. Super users (version 1.2)
+select set_config('request.jwt.claim.role', 'authenticated', false);
+select t_ok((select count(*) = 1 and bool_and(lower(email) = 'info.ruchibuds@gmail.com') from app_users where is_super_user), 'DS is the first super user');
+set role authenticated;
+-- FC (not a super user) cannot restrict anyone or make super users
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f1', false);
+select t_err($$select rb_set_users_screen_access((select id from app_users where email='dir2@example.com'), false)$$, 'Only a super user');
+select t_err($$select rb_request_super_user((select id from app_users where email='fc@example.com'), true)$$, 'Only a super user');
+-- DS restricts the Second Director
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000d1', false);
+select t_err($$select rb_set_users_screen_access((select id from app_users where email='info.ruchibuds@gmail.com'), false)$$, 'your own access');
+select t_err($$select rb_set_users_screen_access((select id from app_users where email='acc@example.com'), false)$$, 'For other staff');
+select rb_set_users_screen_access((select id from app_users where email='dir2@example.com'), false);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000d2', false);
+select t_ok(not rb_has('users.view') and not rb_has('users.edit') and not rb_has('power.manage_access')
+            and not rb_has('power.reset_passwords') and not rb_has('power.unlock_users'), 'Restricted Director loses Users and privileges');
+select t_ok(rb_has('accounts.view') and rb_has('settings.edit') and rb_has('audit.view') and rb_has('power.go_live'), 'Restricted Director keeps everything else');
+select t_ok((select count(*) from app_users) = 1, 'Restricted Director sees only their own user row');
+select t_ok((select count(*) from category_access) = 0, 'Restricted Director cannot read the tick grid');
+select t_ok((select count(*) from audit_log where table_name in ('app_users','category_access','user_access_overrides')) = 0
+            and (select count(*) from audit_log) > 0, 'Restricted Director: no user lines in the audit log, other lines still there');
+select t_ok((select count(*) from super_user_requests) = 0, 'Restricted Director cannot read super-user requests');
+select t_err($$select rb_invite_user('x2@example.com','X','X',null,(select id from user_categories where name='Staff'),null)$$, 'right to add users');
+select t_ok(jsonb_array_length(rb_my_profile()->'permissions') = (select count(*) from permissions) - (select count(*) from permissions where rb_is_users_perm(code)), 'Profile lists the reduced rights');
+-- Staff can no longer read the tick grid either
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1', false);
+select t_ok((select count(*) from category_access) = 0, 'Staff cannot read the tick grid');
+-- FC (with access) still sees it, but cannot switch the Second Director back on
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f1', false);
+select t_ok((select count(*) from category_access) > 0, 'FC can read the tick grid');
+select t_err($$select rb_set_users_screen_access((select id from app_users where email='dir2@example.com'), true)$$, 'Only a super user');
+-- Only one super user: DS adds the FC straight away
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000d1', false);
+select t_ok(rb_request_super_user((select id from app_users where email='fc@example.com'), true) = 'done', 'Second super user is added straight away');
+select t_err($$select rb_request_super_user((select id from app_users where email='info.ruchibuds@gmail.com'), false)$$, 'your own super-user mark');
+select t_err($$select rb_request_super_user((select id from app_users where email='acc@example.com'), true)$$, 'must be a Director or the FC');
+-- With two super users, making the Second Director one needs a second super user
+select t_ok(rb_request_super_user((select id from app_users where email='dir2@example.com'), true) = 'pending', 'Third super user waits for approval');
+select t_err($$select rb_decide_super_user((select max(id) from super_user_requests), true)$$, 'different super user');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f1', false);
+select rb_decide_super_user((select max(id) from super_user_requests), true);
+select t_ok((select is_super_user and not users_access_off from app_users where email='dir2@example.com'), 'Approved: Second Director is a super user with full access');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000d2', false);
+select t_ok(rb_has('users.view') and rb_has('power.manage_access'), 'Super user always has Users and privileges');
+-- Guards: super users cannot be switched off, moved out of Director/FC or restricted
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000d1', false);
+select t_err($$select rb_set_user_active((select id from app_users where email='fc@example.com'), false)$$, 'super user');
+select t_err($$select rb_update_user((select id from app_users where email='fc@example.com'),'Real FC','FC',null,(select id from user_categories where name='Accountant'),null)$$, 'remove the super-user mark first');
+select rb_update_user((select id from app_users where email='fc@example.com'),'Real FC','FC',null,(select id from user_categories where name='Director'),null);
+select t_ok((select is_super_user from app_users where email='fc@example.com'), 'A super user may move between Director and FC');
+select rb_update_user((select id from app_users where email='fc@example.com'),'Real FC','FC',null,(select id from user_categories where name='Financial Controller'),null);
+select t_err($$select rb_set_users_screen_access((select id from app_users where email='fc@example.com'), false)$$, 'always keeps full access');
+-- Removing a mark: asked by DS, approved by the person themselves (FC)
+select t_ok(rb_request_super_user((select id from app_users where email='fc@example.com'), false) = 'pending', 'Removing a mark waits for approval');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f1', false);
+select rb_decide_super_user((select max(id) from super_user_requests), true);
+select t_ok((select not is_super_user from app_users where email='fc@example.com'), 'FC is no longer a super user');
+-- The requester can cancel their own request
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000d1', false);
+select rb_request_super_user((select id from app_users where email='dir2@example.com'), false);
+select rb_decide_super_user((select max(id) from super_user_requests), false);
+select t_ok((select status = 'cancelled' from super_user_requests where id = (select max(id) from super_user_requests)), 'Requester can cancel');
+-- Password reset of a super user must be approved by a super user
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f1', false);
+select t_ok(rb_reset_password((select id from app_users where email='dir2@example.com'), 'Temp-pass-123') = 'pending', 'FC asks for a super user''s reset');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+update app_users set is_super_user = false where email = 'info.ruchibuds@gmail.com';
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000d1', false);
+select t_err($$select rb_decide_password_reset((select max(id) from password_reset_requests), true)$$, 'another super user must approve');
+reset role;
+update app_users set is_super_user = true where email = 'info.ruchibuds@gmail.com';
+set role authenticated;
+select rb_decide_password_reset((select max(id) from password_reset_requests), true);
+select t_ok((select must_change_password from app_users where email='dir2@example.com'), 'A super user approves the reset');
+-- Never zero: the last super user cannot be removed
+reset role;
+update app_users set is_super_user = false where email = 'dir2@example.com';
+set role authenticated;
+select t_err($$select rb_apply_super_user((select id from app_users where email='info.ruchibuds@gmail.com'), false)$$, 'permission denied');
+select t_ok((select count(*) from app_users where is_super_user) = 1, 'One super user left');
+reset role;
+select t_err($$select rb_apply_super_user((select id from app_users where email='info.ruchibuds@gmail.com'), false)$$, 'at least one super user');
 \echo ALL TESTS PASSED

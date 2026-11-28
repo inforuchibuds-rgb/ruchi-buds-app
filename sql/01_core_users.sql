@@ -1,9 +1,13 @@
 -- =====================================================================
 -- RUCHI BUDS APP · Module 1: Core and users
--- File: 01_core_users.sql · Version 1.2 · 28-Nov-2026
+-- File: 01_core_users.sql · Version 1.3 · 29-Nov-2026
+-- 1.1: automatic sign-out after a set number of idle minutes (Settings).
 -- 1.2: go-live clears training entries before DEMO records, unlocks months
 --      from the go-live month on, and is written to the audit log.
--- 1.1: automatic sign-out after a set number of idle minutes (Settings).
+-- 1.3: super users. Only a super user can switch a Director's or the FC's
+--      Users-and-privileges access off or on. Super users are never restricted,
+--      there is always at least one, and the tick grid and user entries in the
+--      audit log are readable only by people with Users > View.
 --
 -- What this file sets up:
 --   Firm settings, user categories (roles), the screen x action tick
@@ -132,6 +136,11 @@ create table if not exists app_users (
   updated_by           uuid
 );
 create unique index if not exists app_users_email_key on app_users (lower(email));
+-- 1.3: a super user is a Director or the FC who can never be restricted and who
+-- alone decides which Directors and FCs may see Users and privileges.
+alter table app_users add column if not exists is_super_user boolean not null default false;
+-- 1.3: true = this Director / FC may not see Users and privileges (set by a super user).
+alter table app_users add column if not exists users_access_off boolean not null default false;
 
 -- Per-user ticks that override the category: allowed = true adds, false removes.
 create table if not exists user_access_overrides (
@@ -154,6 +163,20 @@ create table if not exists password_reset_requests (
                      check (status in ('pending','approved','rejected','cancelled')),
   decided_by         uuid references app_users(id),
   decided_at         timestamptz
+);
+
+-- 1.3: making someone a super user, or removing the mark, waits here for a
+-- second super user (except while there are fewer than two super users).
+create table if not exists super_user_requests (
+  id             bigserial primary key,
+  target_user_id uuid not null references app_users(id) on delete cascade,
+  make           boolean not null,   -- true = make super user, false = remove the mark
+  requested_by   uuid not null references app_users(id),
+  requested_at   timestamptz not null default now(),
+  status         text not null default 'pending'
+                 check (status in ('pending','approved','rejected','cancelled')),
+  decided_by     uuid references app_users(id),
+  decided_at     timestamptz
 );
 
 -- Running document numbers (PO, GRN, PRP, PRD, Inv, ORD, DEMO ...).
@@ -330,6 +353,14 @@ returns uuid language sql stable security definer set search_path = public as $$
   select id from app_users where auth_id = auth.uid() and status = 'active'
 $$;
 
+-- 1.3: the rights that go with "Users and privileges". A super user can take
+-- these away from a Director or the FC; every other right stays full for them.
+create or replace function rb_is_users_perm(p_perm text)
+returns boolean language sql immutable set search_path = public as $$
+  select p_perm like 'users.%'
+      or p_perm in ('power.manage_access', 'power.reset_passwords', 'power.unlock_users')
+$$;
+
 -- Every permission a user effectively has (category ticks plus overrides).
 create or replace function rb_user_perms(p_user uuid)
 returns setof text language sql stable security definer set search_path = public as $$
@@ -340,7 +371,8 @@ returns setof text language sql stable security definer set search_path = public
   left join user_access_overrides o on o.user_id = u.id and o.perm = p.code
   where u.id = p_user
     and case
-          when c.is_protected then true
+          when c.is_protected then
+            not (u.users_access_off and not u.is_super_user and rb_is_users_perm(p.code))
           when o.allowed is not null then o.allowed
           else exists (select 1 from category_access a
                        where a.category_id = u.category_id and a.perm = p.code)
@@ -406,6 +438,7 @@ begin
     'status', u.status, 'category', c.name, 'template', c.template,
     'must_change_password', u.must_change_password,
     'learning_phase_end', u.learning_phase_end,
+    'is_super_user', u.is_super_user,
     'permissions', coalesce((select jsonb_agg(x) from rb_user_perms(u.id) x), '[]'::jsonb),
     'settings', (select jsonb_build_object(
         'firm_name', s.firm_name, 'entity_code', s.entity_code, 'currency', s.currency,
@@ -473,7 +506,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['app_settings','user_categories','category_access','app_users',
-                           'user_access_overrides','password_reset_requests'] loop
+                           'user_access_overrides','password_reset_requests','super_user_requests'] loop
     execute format('drop trigger if exists rb_audit on %I', t);
     execute format('create trigger rb_audit after insert or update or delete on %I
                     for each row execute function rb_audit_trigger()', t);
@@ -610,6 +643,10 @@ begin
   if v_old.id is null then raise exception 'User not found.'; end if;
   if p_category is distinct from v_old.category_id then
     if p_user = v_me then raise exception 'You cannot change your own category.'; end if;
+    if v_old.is_super_user and not exists (select 1 from user_categories
+                                           where id = p_category and is_protected) then
+      raise exception 'This person is a super user. A super user must be a Director or the FC, so remove the super-user mark first.';
+    end if;
     perform rb_assert_can_assign(v_old.category_id);  -- may not demote someone above you
     perform rb_assert_can_assign(p_category);
   end if;
@@ -631,6 +668,9 @@ begin
   select * into v_u from app_users where id = p_user;
   if v_u.id is null then raise exception 'User not found.'; end if;
   if p_user = v_me then raise exception 'You cannot switch off your own account.'; end if;
+  if v_u.is_super_user and not p_active then
+    raise exception 'This person is a super user. Remove the super-user mark first, then switch them off.';
+  end if;
   perform rb_assert_can_assign(v_u.category_id);
   update app_users set
     status = case when p_active then case when auth_id is null then 'invited' else 'active' end
@@ -646,6 +686,9 @@ declare v_me uuid := rb_require('users.edit', 'remove invitations');
 begin
   if not exists (select 1 from app_users where id = p_user and status = 'invited') then
     raise exception 'Only an invitation that was never used can be deleted. Switch the user off instead.';
+  end if;
+  if exists (select 1 from app_users where id = p_user and is_super_user) then
+    raise exception 'This person is a super user. Remove the super-user mark first.';
   end if;
   delete from app_users where id = p_user;
 end $$;
@@ -714,6 +757,10 @@ begin
   if v_me in (v_r.requested_by, v_r.target_user_id) then
     raise exception 'A different Director or FC must approve this reset.';
   end if;
+  if p_approve and exists (select 1 from app_users where id = v_r.target_user_id and is_super_user)
+     and not rb_is_super_user(v_me) then
+    raise exception 'This is a super user''s account, so another super user must approve the reset.';
+  end if;
   update password_reset_requests
   set status = case when p_approve then 'approved' else 'rejected' end,
       decided_by = v_me, decided_at = now(), temp_password_hash = null
@@ -723,6 +770,122 @@ begin
     perform rb_audit_write('PASSWORD_RESET', 'app_users', v_r.target_user_id::text, null, null,
                            'Approved request ' || p_request);
   end if;
+end $$;
+
+-- ---------------------------------------------------------------------
+-- 6b. Super users (1.2)
+-- ---------------------------------------------------------------------
+
+create or replace function rb_is_super_user(p_user uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select u.is_super_user and u.status = 'active'
+                   from app_users u join user_categories c on c.id = u.category_id
+                   where u.id = p_user and c.is_protected), false)
+$$;
+
+-- Stop unless the signed-in person is a super user.
+create or replace function rb_require_super(p_what text)
+returns uuid language plpgsql stable security definer set search_path = public as $$
+declare v_me uuid := rb_current_user_id();
+begin
+  if v_me is null then
+    raise exception 'You are not signed in, or your account is locked or switched off.';
+  end if;
+  if not rb_is_super_user(v_me) then
+    raise exception 'Only a super user can %.', p_what;
+  end if;
+  return v_me;
+end $$;
+
+-- Switch a Director's or the FC's "Users and privileges" access on or off.
+create or replace function rb_set_users_screen_access(p_user uuid, p_allowed boolean)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_me uuid := rb_require_super('change who can see Users and privileges');
+        v_u app_users; v_protected boolean;
+begin
+  select * into v_u from app_users where id = p_user;
+  if v_u.id is null then raise exception 'User not found.'; end if;
+  select c.is_protected into v_protected from user_categories c where c.id = v_u.category_id;
+  if not v_protected then
+    raise exception 'For other staff, untick Users on their category or use "Change this person''s ticks".';
+  end if;
+  if p_user = v_me then raise exception 'You cannot change your own access.'; end if;
+  if v_u.is_super_user then raise exception 'A super user always keeps full access.'; end if;
+  if coalesce(p_allowed, true) = not v_u.users_access_off then return; end if;
+  update app_users set users_access_off = not coalesce(p_allowed, true),
+         updated_at = now(), updated_by = v_me
+  where id = p_user;
+end $$;
+
+create or replace function rb_apply_super_user(p_user uuid, p_make boolean)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_make then
+    if not exists (select 1 from app_users u join user_categories c on c.id = u.category_id
+                   where u.id = p_user and c.is_protected and u.status in ('active','invited')) then
+      raise exception 'A super user must be a Director or the FC whose account is not switched off or locked.';
+    end if;
+    update app_users set is_super_user = true, users_access_off = false, updated_at = now()
+    where id = p_user;
+  else
+    if (select count(*) from app_users where is_super_user and id <> p_user) = 0 then
+      raise exception 'There must always be at least one super user, so this mark cannot be removed.';
+    end if;
+    update app_users set is_super_user = false, updated_at = now() where id = p_user;
+  end if;
+end $$;
+
+-- Make someone a super user (p_make = true) or remove the mark (false).
+-- Needs a second super user to approve, except that while there are fewer than
+-- two super users one may add the second straight away. Returns 'done' or 'pending'.
+create or replace function rb_request_super_user(p_user uuid, p_make boolean)
+returns text language plpgsql security definer set search_path = public as $$
+declare v_me uuid := rb_require_super('make or remove super users'); v_u app_users;
+begin
+  select * into v_u from app_users where id = p_user;
+  if v_u.id is null then raise exception 'User not found.'; end if;
+  if p_make then
+    if v_u.is_super_user then raise exception 'This person is already a super user.'; end if;
+  else
+    if not v_u.is_super_user then raise exception 'This person is not a super user.'; end if;
+    if p_user = v_me then raise exception 'You cannot remove your own super-user mark.'; end if;
+  end if;
+  if p_make and (select count(*) from app_users where is_super_user) < 2 then
+    perform rb_apply_super_user(p_user, true);
+    perform rb_audit_write('SUPER_USER_ADDED', 'app_users', p_user::text, null, null,
+                           'Added straight away: there was only one super user');
+    return 'done';
+  end if;
+  if not p_make and (select count(*) from app_users where is_super_user and id <> p_user) = 0 then
+    raise exception 'There must always be at least one super user, so this mark cannot be removed.';
+  end if;
+  if p_make and not exists (select 1 from app_users u join user_categories c on c.id = u.category_id
+                            where u.id = p_user and c.is_protected and u.status in ('active','invited')) then
+    raise exception 'A super user must be a Director or the FC whose account is not switched off or locked.';
+  end if;
+  update super_user_requests set status = 'cancelled', decided_by = v_me, decided_at = now()
+  where target_user_id = p_user and status = 'pending';
+  insert into super_user_requests (target_user_id, make, requested_by) values (p_user, p_make, v_me);
+  return 'pending';
+end $$;
+
+-- A second super user approves or rejects; the person who asked may cancel.
+create or replace function rb_decide_super_user(p_request bigint, p_approve boolean)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_me uuid := rb_require_super('approve super-user changes'); v_r super_user_requests;
+begin
+  select * into v_r from super_user_requests where id = p_request and status = 'pending';
+  if v_r.id is null then raise exception 'That request is no longer waiting.'; end if;
+  if v_me = v_r.requested_by then
+    if p_approve then raise exception 'A different super user must approve this.'; end if;
+    update super_user_requests set status = 'cancelled', decided_by = v_me, decided_at = now()
+    where id = p_request;
+    return;
+  end if;
+  if p_approve then perform rb_apply_super_user(v_r.target_user_id, v_r.make); end if;
+  update super_user_requests set status = case when p_approve then 'approved' else 'rejected' end,
+         decided_by = v_me, decided_at = now()
+  where id = p_request;
 end $$;
 
 -- ---------------------------------------------------------------------
@@ -1014,7 +1177,7 @@ declare t text;
 begin
   foreach t in array array['app_settings','screens','powers','permissions','user_categories',
     'category_access','app_users','user_access_overrides','password_reset_requests',
-    'doc_counters','audit_log','backup_log'] loop
+    'super_user_requests','doc_counters','audit_log','backup_log'] loop
     execute format('alter table %I enable row level security', t);
     execute format('revoke all on %I from anon, authenticated', t);
     execute format('grant select on %I to authenticated', t);
@@ -1036,7 +1199,8 @@ create policy rb_read on permissions for select to authenticated using (rb_curre
 drop policy if exists rb_read on user_categories;
 create policy rb_read on user_categories for select to authenticated using (rb_current_user_id() is not null);
 drop policy if exists rb_read on category_access;
-create policy rb_read on category_access for select to authenticated using (rb_current_user_id() is not null);
+-- 1.3: who has which tick is for people who may see Users and privileges.
+create policy rb_read on category_access for select to authenticated using (rb_has('users.view'));
 
 drop policy if exists rb_read on app_users;
 create policy rb_read on app_users for select to authenticated
@@ -1054,7 +1218,15 @@ grant select (id, target_user_id, requested_by, requested_at, status, decided_by
   on password_reset_requests to authenticated;
 
 drop policy if exists rb_read on audit_log;
-create policy rb_read on audit_log for select to authenticated using (rb_has('audit.view'));
+-- 1.3: lines about users, ticks and passwords only for people with Users > View.
+create policy rb_read on audit_log for select to authenticated
+  using (rb_has('audit.view')
+         and (coalesce(table_name, '') not in ('app_users','user_categories','category_access',
+                'user_access_overrides','password_reset_requests','super_user_requests')
+              or rb_has('users.view')));
+
+drop policy if exists rb_read on super_user_requests;
+create policy rb_read on super_user_requests for select to authenticated using (rb_has('users.view'));
 
 drop policy if exists rb_read on backup_log;
 create policy rb_read on backup_log for select to authenticated using (rb_has('settings.view'));
@@ -1076,13 +1248,16 @@ grant execute on function
   rb_create_category(text, text, text), rb_rename_category(smallint, text, text),
   rb_delete_category(smallint), rb_set_category_access(smallint, text, boolean),
   rb_set_user_access(uuid, text, boolean), rb_preview_user_perms(uuid),
+  rb_is_super_user(uuid), rb_is_users_perm(text), rb_set_users_screen_access(uuid, boolean),
+  rb_request_super_user(uuid, boolean), rb_decide_super_user(bigint, boolean),
   rb_save_settings(jsonb), rb_remove_demo_data(text), rb_go_live(date, text),
   rb_backup_tables(), rb_backup_rows(text, int, int), rb_log_backup(text, text, int, bigint, text),
   rb_in_learning_phase(uuid), rb_can_hard_delete(text, uuid), rb_can_approve(text, uuid),
   rb_is_training()
   to authenticated;
 -- Internal helpers stay private: rb_apply_password, rb_audit_write, rb_next_doc_no,
--- rb_assert_can_assign, rb_require, rb_ping (Apps Script uses the service key).
+-- rb_assert_can_assign, rb_require, rb_require_super, rb_apply_super_user,
+-- rb_ping (Apps Script uses the service key).
 
 -- ---------------------------------------------------------------------
 -- 11. First admin and DEMO data
@@ -1092,6 +1267,13 @@ grant execute on function
 insert into app_users (email, full_name, short_name, category_id)
 select 'info.ruchibuds@gmail.com', 'DS', 'DS', id from user_categories where name = 'Director'
 on conflict ((lower(email))) do nothing;
+
+-- 1.3: there must always be a super user. If there is none yet, DS (the first
+-- Director) becomes the first one. Add others in the app or with the line in
+-- docs/super-users-guide.md.
+update app_users set is_super_user = true, users_access_off = false
+where lower(email) = 'info.ruchibuds@gmail.com'
+  and not exists (select 1 from app_users where is_super_user);
 
 -- After a reset, people who already had a login are linked again straight away.
 update app_users u set auth_id = a.id, status = 'active'
