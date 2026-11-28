@@ -1,5 +1,5 @@
 // =====================================================================
-// RUCHI BUDS APP · core.js · Version 1.6 · 28-Nov-2026 (1.6: one heading layout on every screen, running line on the yellow strip; 1.5: share by WhatsApp or email; 1.3: Back, Home, Close, Hide, Refresh, Print, Excel, Help, Search, automatic sign-out; 1.4: online shop alerts on the home screen)
+// RUCHI BUDS APP · core.js · Version 1.7 · 28-Nov-2026 (1.7: running line choices moved to the menu under your initials, company messages; 1.6: one heading layout on every screen, running line on the yellow strip; 1.5: share by WhatsApp or email; 1.3: Back, Home, Close, Hide, Refresh, Print, Excel, Help, Search, automatic sign-out; 1.4: online shop alerts on the home screen)
 // Sign-in, first-time password set-up, home menu, page routing and the
 // small helpers every other screen file uses (dates, messages, grids).
 // =====================================================================
@@ -277,8 +277,11 @@
     const logo = s.wordmark_url || 'assets/wordmark.png';
     $('#app').innerHTML =
       '<header class="banner"><a href="#/" aria-label="Home"><img class="wordmark" src="' + RB.esc(logo) + '" alt="Ruchi Buds"></a>' +
-      '<div class="spacer"></div><div class="who">' + RB.esc(p.short_name || p.full_name) +
-      '<small>' + RB.esc(p.category) + '</small></div>' +
+      '<div class="spacer"></div><div class="me-wrap"><button id="btn-me" class="who" type="button" aria-haspopup="menu" aria-expanded="false" title="My options">' +
+      RB.esc(p.short_name || p.full_name) + ' <span aria-hidden="true">▾</span><small>' + RB.esc(p.category) + '</small></button>' +
+      '<div id="me-menu" class="me-menu" role="menu" hidden>' +
+      '<button type="button" role="menuitem" data-me="ticker">Running line</button>' +
+      '<a role="menuitem" href="#/password">Change my password</a></div></div>' +
       '<button id="btn-search" type="button" title="Find an invoice, purchase, journal, customer or supplier (Ctrl+K)">🔍 <span class="lbl">Search</span></button>' +
       '<button id="btn-hide" type="button" title="Hide the screen (Ctrl+Shift+H)">🙈 <span class="lbl">Hide</span></button>' +
       '<button id="btn-signout" type="button">Sign out</button></header>' +
@@ -296,6 +299,7 @@
     $('#btn-signout').addEventListener('click', () => RB.signOut());
     $('#btn-hide').addEventListener('click', () => RB.privacy(true));
     $('#btn-search').addEventListener('click', () => RB.search());
+    RB.meMenu();
     const pb = (id, fn) => { const b = $(id); if (b) b.addEventListener('click', fn); };
     pb('#pg-refresh', () => RB.route());
     pb('#pg-print', () => window.print());
@@ -311,7 +315,8 @@
   //   { key, label, can: () => true/false, load: async () => [{ text, href }] }
   // A source only shows to people with the right it needs (Directors and the FC have every right; the
   // Accountant and others see what their category allows). Each person can switch kinds off, or the whole
-  // line, with the ⚙ at the end of the strip or "Running line" on Home. That choice is kept on this device.
+  // line, from the menu under their initials in the top bar (or Settings, Running line). That choice is
+  // kept on this device. Company messages marked "Must show" run even for people who switched the rest off.
   // Alerts are fetched again every 5 minutes at most. The line pauses under the mouse or finger, and stands
   // still for people who turn off motion. Other modules add sources with RB.tickerSources.push(...).
   RB.ticker = { msgs: [], at: 0 };
@@ -320,6 +325,9 @@
   RB.tickerSources = [
     { key: 'training', label: 'Training mode notice', can: () => !!(RB.cache.settings || {}).training_mode,
       load: async () => [{ text: 'Training mode: entries made now are cleared at go-live' }] },
+    // The firm's own messages, written by Directors and the FC in Settings, Running line (sql/12).
+    { key: 'company', label: 'Company messages', can: () => true,
+      load: async () => ((await RB.rpc('rb_ticker_messages_now')) || []).map((m) => ({ text: m.message, href: m.link, must: m.must_show })) },
     { key: 'approvals', label: 'Entries waiting for your approval',
       can: () => ['accounts', 'purchases', 'cash_bank', 'sales', 'stock'].some((m) => RB.has(m + '.approve')),
       load: async () => {
@@ -382,15 +390,18 @@
     const el = $('#ticker'); if (!el) return;
     const tr = RB.tickerSources.find((x) => x.key === 'training');
     const msgs = (tr && wanted(tr) ? [{ key: 'training', text: 'Training mode: entries made now are cleared at go-live' }] : [])
-      .concat(RB.ticker.msgs.filter((m) => wanted(RB.tickerSources.find((x) => x.key === m.key) || { key: m.key, can: () => true })));
+      .concat(RB.ticker.msgs.filter((m) => m.must || wanted(RB.tickerSources.find((x) => x.key === m.key) || { key: m.key, can: () => true })));
     el.hidden = !msgs.length;
     if (!msgs.length) { el.innerHTML = ''; return; }
-    const one = (m) => (m.href ? '<a href="' + RB.esc(m.href) + '">' + RB.esc(m.text) + '</a>' : '<span>' + RB.esc(m.text) + '</span>');
-    const html = '<div class="ticker-view"><div class="ticker-track">' + msgs.map(one).join('<i aria-hidden="true">✦</i>') + '</div></div>' +
-      '<button type="button" class="ticker-set" title="Choose what the running line shows" aria-label="Choose what the running line shows">⚙</button>';
+    const one = (m) => {
+      const t = m.must ? '<b>' + RB.esc(m.text) + '</b>' : RB.esc(m.text);
+      if (!m.href) return '<span>' + t + '</span>';
+      const away = /^https?:/i.test(m.href) ? ' target="_blank" rel="noopener noreferrer"' : '';
+      return '<a href="' + RB.esc(m.href) + '"' + away + '>' + t + '</a>';
+    };
+    const html = '<div class="ticker-view"><div class="ticker-track">' + msgs.map(one).join('<i aria-hidden="true">✦</i>') + '</div></div>';
     if (el.innerHTML === html) return;  // keep the line running smoothly when nothing changed
     el.innerHTML = html;
-    $('.ticker-set', el).addEventListener('click', RB.tickerSettings);
     const view = $('.ticker-view', el), track = $('.ticker-track', el);
     // About 60 pixels a second, whatever the screen width and however many notices there are.
     const secs = Math.max(8, (view.clientWidth + track.scrollWidth) / 60);
@@ -405,6 +416,7 @@
       '<label class="check"><input type="checkbox" id="tk-all"' + (p.all === false ? '' : ' checked') + '> <b>Show the running line</b></label>' +
       '<div id="tk-list" style="margin-left:1.5rem">' + (mine.length ? mine.map((x) => '<label class="check"><input type="checkbox" data-k="' + x.key + '"' +
         ((p.off || []).includes(x.key) ? '' : ' checked') + '> ' + RB.esc(x.label) + '</label>').join('') : '<p class="muted">There are no notices for you at the moment.</p>') + '</div>' +
+      '<p class="muted">Company messages that a Director or the FC marked <b>Must show</b> always run, even if you switch the rest off.</p>' +
       '<div class="actions"><button class="primary" id="tk-save">Save</button><button data-close>Cancel</button></div>');
     const sync = () => $$('#tk-list input', m.el).forEach((c) => { c.disabled = !$('#tk-all', m.el).checked; });
     $('#tk-all', m.el).addEventListener('change', sync); sync();
@@ -412,6 +424,34 @@
       savePrefs({ all: $('#tk-all', m.el).checked, off: $$('#tk-list input', m.el).filter((c) => !c.checked).map((c) => c.dataset.k) });
       m.close(); RB.toast('Running line saved'); RB.loadTicker(true);
     });
+  };
+
+  // The menu under your initials in the top bar: Running line and Change my password.
+  RB.meMenu = () => {
+    const btn = $('#btn-me'), menu = $('#me-menu'); if (!btn || !menu) return;
+    const show = (on) => {
+      menu.hidden = !on; btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      if (on) { const f = $('[role=menuitem]', menu); if (f) f.focus(); }
+    };
+    btn.addEventListener('click', (e) => { e.stopPropagation(); show(menu.hidden); });
+    menu.addEventListener('click', (e) => {
+      const it = e.target.closest('[role=menuitem]'); if (!it) return;
+      show(false);
+      if (it.dataset.me === 'ticker') RB.tickerSettings();
+    });
+    menu.addEventListener('keydown', (e) => {
+      const items = $$('[role=menuitem]', menu), i = items.indexOf(document.activeElement);
+      if (e.key === 'Escape') { show(false); btn.focus(); }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+    });
+    // Close when tapping anywhere else. One listener for the whole app, added once.
+    if (!RB._meClose) {
+      RB._meClose = true;
+      document.addEventListener('click', (e) => {
+        const m = $('#me-menu');
+        if (m && !m.hidden && !e.target.closest('.me-wrap')) { m.hidden = true; const b = $('#btn-me'); if (b) b.setAttribute('aria-expanded', 'false'); }
+      });
+    }
   };
 
   // ---------- Privacy: blur the screen ----------
@@ -558,7 +598,7 @@
     const mine = screens.filter((s) => s.in_menu && RB.has(s.code + '.view'));
     body.innerHTML =
       '<div class="page-head"><h1>Hello, ' + RB.esc(p.full_name.split(' ')[0]) + '</h1>' +
-      '<a class="btn" href="#/password">Change my password</a><button type="button" id="home-ticker">Running line</button></div>' +
+      '<a class="btn" href="#/password">Change my password</a></div>' +
       (p.learning_phase_end && p.learning_phase_end >= RB.today()
         ? '<div class="msg info">You are in your learning phase until <b>' + RB.fmtDate(p.learning_phase_end) + '</b>. Until then a Director or the FC can fully delete your mistakes.</div>' : '') +
       '<nav class="menu">' + mine.map((s) =>
@@ -566,7 +606,6 @@
         '<span class="ico" aria-hidden="true">' + (ICONS[s.icon] || '•') + '</span>' + RB.esc(s.name) +
         (s.available ? '' : '<span class="soon">Module ' + s.module + '</span>') + '</a>').join('') +
       '</nav>' + (mine.length ? '' : '<p class="muted">No screens are ticked for you yet. Ask a Director or the FC.</p>');
-    $('#home-ticker').addEventListener('click', RB.tickerSettings);
     // Online shop orders waiting (module 10).
     if (RB.shopAlerts) RB.shopAlerts(true);
   };

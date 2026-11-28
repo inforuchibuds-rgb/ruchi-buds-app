@@ -18,6 +18,7 @@ Operations and accounts for Ruchi Buds (entity E002): purchases, stock, producti
 | 8 | Reports and Sheets copy | `sql/08_reports.sql` | `reports.js`, `apps-script/Code.gs` (weekly Sheets copy) | Signed off |
 | 9 | Backup and restore | `sql/09_backup.sql` | `backup.js`, `apps-script/Code.gs` (restore and restore drill) | Signed off |
 | 10 | Online shop | `sql/10_shop.sql` | `shop.html`, `shopfront.js` (public shop), `shop.js` (orders), `apps-script/Code.gs` (email alerts) | Built, awaiting sign-off |
+| – | Running line: company messages | `sql/12_running_line.sql` | `runningline.js` (Settings → Running line), `core.js` (the strip) | Built, awaiting test |
 
 ## Setting up and testing
 
@@ -55,4 +56,4 @@ Run the SQL files in number order. If an earlier file is ever run again, run eve
 
 ## For developers
 
-`tests/` holds a Supabase stand-in (`supabase_stub.sql`), SQL behaviour tests (`test_core.sql`, `test_masters.sql`, `test_purchases.sql`, `test_stock.sql`, `test_sales.sql`, `test_cashbank.sql`, `test_loans.sql`, `test_reports.sql`, `test_backup.sql`, `test_shop.sql`), a local mock of the Supabase API (`mock-supabase.js`) and Playwright walk-throughs (`e2e.js`, `e2e_masters.js`, `e2e_purchases.js`, `e2e_stock.js`, `e2e_sales.js`, `e2e_cashbank.js`, `e2e_loans.js`, `e2e_reports.js`, `e2e_backup.js`, `e2e_shop.js`, `e2e_share.js`). Run them against a throwaway local Postgres only. Third-party libraries are copied into `vendor/` (supabase-js 2.119.0, Tabulator 6.3.1, SheetJS 0.18.5, qrcode-generator 2.0.4) so the app doesn't depend on a CDN; their licences are alongside.
+`tests/` holds a Supabase stand-in (`supabase_stub.sql`), SQL behaviour tests (`test_core.sql`, `test_masters.sql`, `test_purchases.sql`, `test_stock.sql`, `test_sales.sql`, `test_cashbank.sql`, `test_loans.sql`, `test_reports.sql`, `test_backup.sql`, `test_shop.sql`, `test_running_line.sql`), a local mock of the Supabase API (`mock-supabase.js`) and Playwright walk-throughs (`e2e.js`, `e2e_running_line.js`, `e2e_masters.js`, `e2e_purchases.js`, `e2e_stock.js`, `e2e_sales.js`, `e2e_cashbank.js`, `e2e_loans.js`, `e2e_reports.js`, `e2e_backup.js`, `e2e_shop.js`, `e2e_share.js`). Run them against a throwaway local Postgres only. Third-party libraries are copied into `vendor/` (supabase-js 2.119.0, Tabulator 6.3.1, SheetJS 0.18.5, qrcode-generator 2.0.4) so the app doesn't depend on a CDN; their licences are alongside.
