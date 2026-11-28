@@ -248,15 +248,22 @@ select t_err($$select rb_save_settings('{"partners":[{"id":1,"name":"A","weight"
 select rb_save_settings('{"partners":[{"id":1,"name":"Asha","weight":1},{"id":2,"name":"Bina","weight":1},{"id":3,"name":"Chitra","weight":1},{"name":"New partner","weight":1}]}');
 select t_ok((select partners->3->>'id' from app_settings) = '4' and rb_partner_name(1) = 'Asha', 'Partners keep their numbers; a new one gets the next');
 
--- 10. Remove demo data, then go live
-select rb_remove_demo_data('REMOVE DEMO');
-select t_ok(not exists (select 1 from journals where is_demo) and not exists (select 1 from items where is_demo)
-        and not exists (select 1 from customers where is_demo) and not exists (select 1 from departments where is_demo), 'DEMO journals and masters removed');
-select t_ok(exists (select 1 from customers where is_walk_in) and exists (select 1 from items where name = 'Prawns')
-        and exists (select 1 from journals where id = :j3), 'Real records stay');
+-- 10. Go live clears training entries first, even ones made with DEMO records
+select rb_save_journal(jsonb_build_object('journal_date','2026-11-27','narration','Trainee practice on a DEMO department',
+  'department_id',(select id from departments where is_demo limit 1),
+  'lines', jsonb_build_array(jsonb_build_object('account_code','70030105','debit_paise',100), jsonb_build_object('account_code','10010110','credit_paise',100)))) as jd \gset
+select t_err($$select rb_remove_demo_data('REMOVE DEMO')$$, 'still used by real records');
+select t_ok(exists (select 1 from journals where is_demo) and exists (select 1 from departments where is_demo), 'Remove demo data changes nothing while a training entry uses a DEMO record');
+select rb_lock_period('2027-04-01', true, 'Locked by a trainee');
 select rb_go_live('2027-04-01', 'GO LIVE');
-select t_ok(not exists (select 1 from journals) and not exists (select 1 from journal_lines), 'Go-live clears training journals');
+select t_ok(not exists (select 1 from journals) and not exists (select 1 from journal_lines), 'Go-live clears training and DEMO journals');
+select t_ok(not exists (select 1 from items where is_demo) and not exists (select 1 from customers where is_demo)
+        and not exists (select 1 from departments where is_demo), 'Go-live removes DEMO masters after the training entries that used them');
+select t_ok(exists (select 1 from customers where is_walk_in) and exists (select 1 from items where name = 'Prawns'), 'Real records stay');
 select t_ok(exists (select 1 from customers where name = 'Big Trader'), 'Masters made in training stay after go-live');
+select t_ok(not rb_period_locked('2027-04-01'), 'A month a trainee locked is unlocked from the go-live month on');
+select t_err($$select rb_save_journal(jsonb_build_object('journal_date','2027-03-31','narration','Back-dated','department_id',(select id from departments where code='CC005'),
+  'lines', jsonb_build_array(jsonb_build_object('account_code','70030105','debit_paise',100), jsonb_build_object('account_code','10010110','credit_paise',100))))$$, 'books start on the go-live date');
 select rb_save_journal(jsonb_build_object('journal_date','2027-04-01','narration','Opening capital, partner 1','department_id',(select id from departments where code='CC005'),
   'lines', jsonb_build_array(jsonb_build_object('account_code','10010110','debit_paise',1000000),
                              jsonb_build_object('account_code','50010130','credit_paise',1000000,'partner_id',1)))) as j4 \gset
