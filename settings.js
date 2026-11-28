@@ -1,8 +1,9 @@
 // =====================================================================
-// RUCHI BUDS APP · settings.js · Version 1.4 · 27-Nov-2026
+// RUCHI BUDS APP · settings.js · Version 1.5 · 28-Nov-2026
 // Firm details, partners and profit share, entry rules, word mark,
 // training mode and go-live, demo data, backups and the keep-awake check.
 // Module 6 adds: expense approval limit and the CA's rates for doubtful debts.
+// 1.5 adds the Background card (background.js).
 // Module 9 adds: the last restore and restore drill, and the link to Restore a backup.
 // =====================================================================
 (function () {
@@ -99,6 +100,8 @@
       '<div class="hint">Opening balances and journal entries, which have no due date.</div></div>' +
       '<div class="field"><label for="st-ratesnote">Where the rates come from</label><input id="st-ratesnote" value="' + esc(s.doubtful_debt_rates_note || '') + '"' + dis + ' placeholder="e.g. CA letter of 5-Dec-2026"></div></div></section>') +
       // ---- word mark
+      // ---- background (background.js, sql/12)
+      '<section class="card" id="st-bg"></section>' +
       '<section class="card"><h2>Word mark</h2><p class="muted">Shown on the login screen, the banner and invoices. Replace it here when the designer sends the final file. A PNG or SVG with a see-through background, under 300 KB, works best.</p>' +
       '<div style="background:var(--ruchi-red);padding:1rem;border-radius:8px;display:inline-block"><img id="st-wm" src="' + esc(s.wordmark_url || 'assets/wordmark.png') + '" alt="Word mark" style="height:70px"></div>' +
       (edit ? '<div class="actions"><label class="btn" for="st-wmfile" style="margin:0">Choose image…</label><input id="st-wmfile" type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp" class="hidden">' +
@@ -206,6 +209,7 @@
       });
     }
 
+    if (RB.bgSettingsCard) RB.bgSettingsCard($('#st-bg', body));
     drawGoLive($('#st-golive', body), s);
     drawDemo($('#st-demo', body));
     drawBackup($('#st-backup', body));

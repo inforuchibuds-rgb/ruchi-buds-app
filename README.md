@@ -22,6 +22,7 @@ Operations and accounts for Ruchi Buds (entity E002): purchases, stock, producti
 ## Setting up and testing
 
 - [Buttons on every screen (Back, Home, Close, Hide, Refresh, Print, Excel, Help, Search, automatic sign-out)](docs/app-buttons.md)
+- [App background (company colour or picture, and each person's own)](docs/background-guide.md): `sql/12_background.sql`, `background.js`
 - [Module 1 setup guide](docs/module-1-setup-guide.md)
 - [Module 1 test checklist](docs/module-1-test-checklist.md)
 - [Module 2 setup guide](docs/module-2-setup-guide.md)
