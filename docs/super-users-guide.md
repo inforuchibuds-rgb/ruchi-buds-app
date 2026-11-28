@@ -26,7 +26,7 @@ Two super users are strongly suggested, so each can approve the other's password
 
 ## Installing
 
-1. Supabase → SQL Editor. Run **sql/01** to **sql/11** in order, as usual. Running 01 or 02 again resets the function permissions, so the later files must follow.
+1. Supabase → SQL Editor. Run **sql/01** to **sql/11** in order, then **sql/13_background.sql**, as usual. Running 01 or 02 again resets the function permissions, so the later files must follow.
 2. **The first super user.** If there is no super user yet, sql/01 marks DS (info.ruchibuds@gmail.com) as the first one.
 3. **Choose other super users.** DS signs in, opens **Users**, taps the person (a Director or the FC) and taps **Make super user**. The second one is added straight away. From the third on, another super user approves on the **Super users** tab.
 

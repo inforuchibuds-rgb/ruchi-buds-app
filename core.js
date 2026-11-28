@@ -216,6 +216,7 @@
         : '<a href="#" id="to-first">First time here? Set up your password</a><br><br>' +
           '<span class="muted">Forgot your password? Ask a Director or the FC for a temporary one.</span>') +
       '</div></form></div>';
+    if (RB.bgApply) { RB.bgApply('login'); RB.bgLoadPublic(); }  // company background (background.js)
     const sw = $(first ? '#to-signin' : '#to-first');
     sw.addEventListener('click', (e) => { e.preventDefault(); RB.showLogin(first ? 'signin' : 'firsttime'); });
     $('#login-form').addEventListener('submit', async (e) => {
@@ -247,6 +248,7 @@
   RB.signOut = async (message) => {
     await RB.sb.auth.signOut();
     RB.profile = null; RB.cache = { brand: RB.cache.brand };
+    if (RB.bg) Object.assign(RB.bg, { mine: null, canCompany: false, loaded: false });
     $('#toast').classList.add('hidden');
     location.hash = '';
     RB.showLogin('signin', message);
@@ -260,6 +262,7 @@
     if (p.status === 'locked') return RB.signOut('Your account is <b>locked</b> after too many wrong passwords. Ask a Director, the FC or the Accountant to unlock it.');
     if (p.status === 'inactive') return RB.signOut('Your account is switched off. Ask a Director or the FC.');
     RB.profile = p;
+    if (RB.bgLoad) await RB.bgLoad();  // company and own background (background.js)
     try {
       const s = await RB.select('app_settings', 'wordmark_url,firm_name,training_mode,go_live_date', (q) => q.eq('id', 1).single());
       RB.cache.settings = s;
@@ -293,6 +296,7 @@
         '<button type="button" id="pg-help" title="Help for this screen" aria-label="Help">?<span class="lbl"> Help</span></button></div>' +
         '<div id="page-tools" class="actions"></div></div>') +
       '<div id="page-body"></div></main>';
+    if (RB.bgApply) RB.bgApply('app');
     $('#btn-signout').addEventListener('click', () => RB.signOut());
     $('#btn-hide').addEventListener('click', () => RB.privacy(true));
     $('#btn-search').addEventListener('click', () => RB.search());
@@ -589,6 +593,7 @@
   RB.showChangePassword = (forced) => {
     const body = forced ? (function () {
       $('#app').innerHTML = '<div class="login-wrap"><img class="wordmark" src="assets/wordmark.png" alt="Ruchi Buds"><div class="login-card" id="pw-card"></div></div>';
+      if (RB.bgApply) RB.bgApply('app');
       return $('#pw-card');
     })() : RB.frame('Change my password');
     body.innerHTML =
