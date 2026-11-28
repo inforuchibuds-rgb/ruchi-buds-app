@@ -62,7 +62,7 @@ Use the **training** project's URL and **publishable** key. Both are public, lik
 
 ## Step 4. Apps Script (10 minutes)
 
-1. Open the Apps Script project. Replace the whole of `Code.gs` with `apps-script/Code.gs` from the repository (version 1.4) and press **Save**.
+1. Open the Apps Script project. Replace the whole of `Code.gs` with `apps-script/Code.gs` from the repository (version 1.5) and press **Save**.
 2. **Project Settings → Script Properties**: set (or change, if you had a test project):
    - `TEST_SUPABASE_URL` = the **training** project's URL;
    - `TEST_SUPABASE_SERVICE_KEY` = the **training** project's secret key.
@@ -90,5 +90,5 @@ Tick the lines in `docs/training-copy-test-checklist.md`.
 | `training.js` | The Training button, the orange strip, Clear my practice and Manage | Already in the repository, served by GitHub Pages |
 | `config.js` | Version 1.1: two new lines for the training project | Fill in on GitHub (step 3) |
 | `index.html`, `ruchi.css` | Updated (loads training.js; the orange strip and the print mark) | Served by GitHub Pages |
-| `apps-script/Code.gs` | Version 1.4: syncTrainingUsers, keep-awake for both, and the drill puts the training data back | Google Apps Script (step 4) |
+| `apps-script/Code.gs` | Version 1.5: syncTrainingUsers, keep-awake for both, and the drill puts the training data back | Google Apps Script (step 4) |
 | `docs/training-copy-test-checklist.md` | What to tick | Read and tick |

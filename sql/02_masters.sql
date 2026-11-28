@@ -1,6 +1,7 @@
 -- =====================================================================
 -- RUCHI BUDS APP · Module 2: Masters, chart of accounts and ledger
--- File: 02_masters.sql · Version 1.1 · 27-Nov-2026
+-- File: 02_masters.sql · Version 1.2 · 28-Nov-2026
+-- 1.2: once live, nothing can be dated before the go-live date.
 -- 1.1: Copy a journal into a new draft (Clone) and Reverse and correct.
 --
 -- What this file sets up:
@@ -1080,6 +1081,12 @@ create or replace function rb_assert_period_open(p_date date)
 returns void language plpgsql stable security definer set search_path = public as $$
 begin
   if p_date is null then raise exception 'Please choose the date.'; end if;
+  -- Once live, the books start on the go-live date: nothing is dated earlier.
+  if exists (select 1 from app_settings where id = 1 and not training_mode
+             and go_live_date is not null and p_date < go_live_date) then
+    raise exception 'The books start on the go-live date, %. Please use that date or later. Opening balances go on the go-live date.',
+      (select to_char(go_live_date, 'DD-Mon-YYYY') from app_settings where id = 1);
+  end if;
   if rb_period_locked(p_date) then
     raise exception '% is locked, so nothing can be posted, changed or deleted in it. Ask a Director or the FC to unlock it first.',
       to_char(p_date, 'Mon-YYYY');

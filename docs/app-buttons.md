@@ -1,11 +1,11 @@
 # Ruchi Buds app: buttons on every screen
 
-Version 1.2 · 28-Nov-2026
+Version 1.2.1 · 28-Nov-2026
 
 ## How to install
 
 1. Merge the pull request.
-2. In Supabase **SQL Editor**, run these files again, one after the other, in this order: `01_core_users.sql`, `02_masters.sql`, `03_purchases.sql`, `04_stock_production.sql`, `05_sales_invoices.sql`, `06_cash_bank.sql`, `07_loans_leases.sql`, `08_reports.sql`, `09_backup.sql`. Each should end with **Success. No rows returned**. File 01 adds the automatic sign-out setting, and file 08 adds Quick search. The other files must follow because each one puts back its own rules after the earlier file.
+2. In Supabase **SQL Editor**, run these files again, one after the other, in this order: `01_core_users.sql`, `02_masters.sql`, `03_purchases.sql`, `04_stock_production.sql`, `05_sales_invoices.sql`, `06_cash_bank.sql`, `07_loans_leases.sql`, `08_reports.sql`, `09_backup.sql`, `10_shop.sql` (and `11_fallback.sql` if you have installed the emergency fallback). Each should end with **Success. No rows returned**. File 01 adds the automatic sign-out setting, and file 08 adds Quick search. The other files must follow because each one puts back its own rules after the earlier file. If `10_shop.sql` is left out, the online shop page and the Online shop orders screen stop working.
 3. Reload the app. On a computer press **Ctrl + Shift + R**. On a phone close the app fully and open it again.
 
 The buttons work as soon as the app is reloaded. Quick search and the sign-out setting need step 2.
