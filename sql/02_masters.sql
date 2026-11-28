@@ -2147,6 +2147,8 @@ grant execute on function
   rb_create_category(text, text, text), rb_rename_category(smallint, text, text),
   rb_delete_category(smallint), rb_set_category_access(smallint, text, boolean),
   rb_set_user_access(uuid, text, boolean), rb_preview_user_perms(uuid),
+  rb_is_super_user(uuid), rb_is_users_perm(text), rb_set_users_screen_access(uuid, boolean),
+  rb_request_super_user(uuid, boolean), rb_decide_super_user(bigint, boolean),
   rb_save_settings(jsonb), rb_remove_demo_data(text), rb_go_live(date, text),
   rb_backup_tables(), rb_backup_rows(text, int, int), rb_log_backup(text, text, int, bigint, text),
   rb_in_learning_phase(uuid), rb_can_hard_delete(text, uuid), rb_can_approve(text, uuid),
