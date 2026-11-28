@@ -30,7 +30,7 @@ const BASE = 'http://localhost:8787/';
   step('home shows Purchases as live');
 
   // List
-  await page.click('a[href="#/purchases"]'); await see('DEMO-PO/2611/00002'); await shot('p01-list'); step('purchase list with DEMO purchases');
+  await page.click('main a[href="#/purchases"]'); await see('DEMO-PO/2611/00002'); await shot('p01-list'); step('purchase list with DEMO purchases');
   await page.click('button[data-f=diffs]'); await page.waitForTimeout(300);
   const diffRows = await page.$$eval('#pl-grid .tabulator-row', (r) => r.length);
   if (diffRows !== 2) throw new Error('Expected 2 purchases with differences, got ' + diffRows);

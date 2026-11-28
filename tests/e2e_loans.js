@@ -40,7 +40,7 @@ const BASE = 'http://localhost:8787/';
   step('home shows Loans and leases as live');
 
   // Summary with the DEMO records
-  await page.click('a[href="#/loans"]'); await see('Loans owed'); await see('DEMO-LN-001'); await see('DEMO-OL-002');
+  await page.click('main a[href="#/loans"]'); await see('Loans owed'); await see('DEMO-LN-001'); await see('DEMO-OL-002');
   await shot('l01-summary'); step('summary: DEMO bank loan, partner loan, van lease and two rented premises');
 
   // The DEMO bank loan

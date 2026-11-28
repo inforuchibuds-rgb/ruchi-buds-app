@@ -37,7 +37,7 @@ const BASE = 'http://localhost:8787/';
   step('home shows Sales, Invoices, Customers and Customer receipts as live');
 
   // Sales list and a DEMO invoice
-  await page.click('a[href="#/sales"]'); await see('DEMO-Inv/2611/00012');
+  await page.click('main a[href="#/sales"]'); await see('DEMO-Inv/2611/00012');
   await page.fill('#sl-from', '2026-11-01'); await page.click('#sl-go'); await see('DEMO-Inv/2611/00001');
   await shot('v01-sales-list'); step('sales list with the 12 DEMO invoices');
   await page.getByText('DEMO-Inv/2611/00004').first().click(); await see('Bill to'); await see('Rupees');

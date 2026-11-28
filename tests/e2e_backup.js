@@ -49,7 +49,7 @@ const sql = (q) => execSync('psql -h /var/tmp/pg -p 5433 -U postgres -d ' + DB +
   step('data changed after the backup (firm name)');
 
   // Restore screen: load the file
-  await page.click('a[href="#/restore"]'); await see('Load a backup');
+  await page.click('main a[href="#/restore"]'); await see('Load a backup');
   await page.setInputFiles('#rs-file', file);
   await see('Loaded and checked'); await see('Ready to restore'); await see('Rows to restore');
   await shot('b01-backup-loaded');
@@ -87,7 +87,7 @@ const sql = (q) => execSync('psql -h /var/tmp/pg -p 5433 -U postgres -d ' + DB +
   const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 } }); const ac = await ctx3.newPage(); watch(ac);
   await signIn(ac, 'demo.accounts@example.com', 'Acc-secret-1');
   await ac.goto(BASE + '#/settings'); await see('Backups and keep-awake', ac);
-  if (await ac.locator('a[href="#/restore"]').count()) throw new Error('Accountant sees Restore a backup');
+  if (await ac.locator('main a[href="#/restore"]').count()) throw new Error('Accountant sees Restore a backup');
   await ac.goto(BASE + '#/restore'); await ac.waitForTimeout(1500);
   if (await ac.locator('#rs-file').count()) throw new Error('Accountant can open the Restore screen');
   step('the Accountant cannot restore');

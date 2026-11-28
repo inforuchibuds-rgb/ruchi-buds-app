@@ -357,11 +357,11 @@
   };
   setInterval(() => { if (RB.profile && !document.hidden) RB.shopAlerts(false); }, 60000);
   // Online shop work waiting, on the running line under the top bar.
-  if (RB.tickerSources) RB.tickerSources.push(async () => {
-    if (!RB.has('shop.view')) return [];
-    const a = await RB.rpc('rb_shop_my_alerts'); if (!a) return [];
-    const t = [a.to_check ? a.to_check + ' UPI payment' + (a.to_check > 1 ? 's' : '') + ' to check' : '', a.to_pack ? a.to_pack + ' to pack' : '',
-      a.to_dispatch ? a.to_dispatch + ' to dispatch' : '', a.cash_due ? a.cash_due + ' cash on delivery to collect' : ''].filter(Boolean).join(', ');
-    return t ? [{ text: 'Online shop: ' + t, href: '#/shop' }] : [];
-  });
+  if (RB.tickerSources) RB.tickerSources.push({ key: 'shop', label: 'Online shop orders to check, pack or dispatch', can: () => RB.has('shop.view'),
+    load: async () => {
+      const a = await RB.rpc('rb_shop_my_alerts'); if (!a) return [];
+      const t = [a.to_check ? a.to_check + ' UPI payment' + (a.to_check > 1 ? 's' : '') + ' to check' : '', a.to_pack ? a.to_pack + ' to pack' : '',
+        a.to_dispatch ? a.to_dispatch + ' to dispatch' : '', a.cash_due ? a.cash_due + ' cash on delivery to collect' : ''].filter(Boolean).join(', ');
+      return t ? [{ text: 'Online shop: ' + t, href: '#/shop' }] : [];
+    } });
 })();

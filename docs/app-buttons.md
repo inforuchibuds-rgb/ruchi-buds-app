@@ -39,13 +39,23 @@ Below that come the screen's tabs (if any), and then each tab's own filters and 
 
 ## The running line on the yellow strip
 
-The yellow strip under the top bar is a running line. It shows:
+The yellow strip under the top bar is a running line. It can show:
 
-- **Training mode** until go-live.
-- **Online shop** work waiting: UPI payments to check, orders to pack or dispatch, cash on delivery to collect (people who can open the Online shop screen).
-- **Backups**: a warning if the last backup failed or none has worked for 36 hours (people who can open Settings).
+| Notice | Who sees it |
+|---|---|
+| **Training mode** | Everyone, until go-live |
+| **Entries waiting for approval**: journals, direct purchases, expenses, sales returns, stock write-offs | People with the **Approve** tick on that screen |
+| **Customers with overdue invoices** (how many, and how much) | People with **See money totals** and the Invoices, Receipts or Customers screen |
+| **Supplier bills past their credit days** | People who can open Purchases |
+| **Prepared stock past its shelf life** | People who can open Stock or Production |
+| **Backup warnings**: the last backup failed, or none has worked for 36 hours | People who can open Settings |
+| **Online shop**: UPI payments to check, orders to pack or dispatch, cash on delivery to collect | People who can open the Online shop |
 
-Tap a notice that is underlined to go to its screen. The line stops while the mouse is over it or a finger is on it. If the phone or computer is set to reduce motion, the notices stand still instead. When there is nothing to say, the strip disappears. Alerts are checked again every 5 minutes.
+Directors and the FC have every right, so they see every notice. The Accountant and other users see the notices their category's ticks allow (Users → Categories and access).
+
+**Choosing what you see.** Tap **⚙** at the right end of the strip, or **Running line** on Home. Untick any notice you do not want, or untick **Show the running line** to hide the strip altogether. The choice is kept on that phone or computer, for that user.
+
+Tap an underlined notice to go to its screen. The line stops while the mouse is over it or a finger is on it. If the phone or computer is set to reduce motion, the notices stand still instead. When there is nothing to say, the strip disappears. Alerts are checked again every 5 minutes, or straight away after you save your choice.
 
 ## Test checklist
 
@@ -57,7 +67,8 @@ Tap a notice that is underlined to go to its screen. The line stops while the mo
 - [ ] In **Accounts → Journals**, press **⟳ Refresh**, **? Help** and **⬇ Excel**. The list reloads, a help note opens, and an Excel file downloads.
 - [ ] Press **🖨 Print** on a long list. Every row is on the paper, and no buttons are.
 - [ ] Open Purchases, Suppliers, Customers and a production batch. On each, Back, Home and the title are on the first row with Refresh, Print, Excel and Help on the right, and the screen's own buttons are on the second row. Try the same on a phone.
-- [ ] Watch the yellow strip: the training notice runs across it. Put the mouse on it and it stops.
+- [ ] Watch the yellow strip: the training notice and any alerts run across it. Put the mouse on it and it stops. Tap ⚙, untick one notice and Save: it no longer appears.
+- [ ] Sign in as a Staff user: only the notices their ticks allow appear.
 - [ ] Press **🔍 Search** and type an invoice number. Tap the result and the invoice opens. Try a supplier's name, then a journal number.
 - [ ] Sign in as someone without Accounts access. Search does not show journals.
 - [ ] **Settings**: set automatic sign-out to 1 minute and save. Leave the app for a minute and it signs out with a note. Set it back to 30.

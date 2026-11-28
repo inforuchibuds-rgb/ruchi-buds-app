@@ -30,7 +30,7 @@ const BASE = 'http://localhost:8787/';
   step('home shows Production and Stock as live');
 
   // Production list and DEMO batches
-  await page.click('a[href="#/production"]'); await see('DEMO-PRP/2611/00001'); await shot('s01-batches');
+  await page.click('main a[href="#/production"]'); await see('DEMO-PRP/2611/00001'); await shot('s01-batches');
   step('batch list with the DEMO preparation and production batches');
   await page.getByText('DEMO-PRD/2611/00002').first().click(); await see('What came out'); await see('Prepared in');
   await shot('s02-batch-combined'); step('combined fish batch: production window links back to its preparation batch');

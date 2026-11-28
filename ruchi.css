@@ -187,15 +187,19 @@ table.ticks .soon { font-size: .75rem; color: var(--muted); font-weight: 400; }
   .page-extra button { width: 2.6rem; min-height: var(--tap); padding: 0; font-size: 1.05rem; }
 }
 /* Running line on the yellow strip */
-.ticker { overflow: hidden; white-space: nowrap; padding: .25rem 0; }
+.ticker { display: flex; align-items: center; white-space: nowrap; padding: 0; }
+.ticker-view { flex: 1 1 auto; overflow: hidden; padding: .25rem 0; min-width: 0; }
+.ticker-set { flex: 0 0 auto; min-height: 0; height: 1.9rem; width: 2.2rem; padding: 0; border: none; border-left: 1px solid rgba(74,41,35,.25);
+  border-radius: 0; background: transparent; color: var(--brown); font-size: 1rem; }
+.ticker-set:hover { background: rgba(255,255,255,.35); }
 .ticker-track { display: inline-block; padding-left: 100%; animation: rb-ticker 20s linear infinite; }
 .ticker-track > * { display: inline; }
 .ticker-track i { font-style: normal; margin: 0 1.25rem; opacity: .6; }
 .ticker a { color: var(--brown); text-decoration: underline; }
-.ticker:hover .ticker-track, .ticker:focus-within .ticker-track, .ticker:active .ticker-track { animation-play-state: paused; }
+.ticker-view:hover .ticker-track, .ticker:focus-within .ticker-track, .ticker-view:active .ticker-track { animation-play-state: paused; }
 @keyframes rb-ticker { from { transform: translateX(0); } to { transform: translateX(-100%); } }
 @media (prefers-reduced-motion: reduce) {
-  .ticker { white-space: normal; padding: .25rem 1rem; }
+  .ticker-view { white-space: normal; padding: .25rem 1rem; }
   .ticker-track { animation: none; padding-left: 0; display: block; }
 }
 /* Privacy: the Hide button blurs everything until tapped */

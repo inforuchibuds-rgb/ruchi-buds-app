@@ -36,7 +36,7 @@ const BASE = 'http://localhost:8787/';
   step('home shows Cash, bank and expenses as live');
 
   // Balances and the cash book
-  await page.click('a[href="#/cash_bank"]'); await see('Cash book'); await see('Bank account 1 (main, UPI)');
+  await page.click('main a[href="#/cash_bank"]'); await see('Cash book'); await see('Bank account 1 (main, UPI)');
   await page.fill('#bk-from', '2026-11-01'); await page.click('#bk-go'); await see('Opening balance'); await see('DEMO-CNT/2611/00001');
   await shot('w01-cash-book'); step('cash and bank balances, and the cash book with the DEMO cash count');
 
