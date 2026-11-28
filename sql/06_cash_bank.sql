@@ -1,6 +1,6 @@
 -- =====================================================================
 -- RUCHI BUDS APP · Module 6: Cash, bank and expenses
--- File: 06_cash_bank.sql · Version 1.0 · 27-Nov-2026
+-- File: 06_cash_bank.sql · Version 1.1 · 28-Nov-2026 (doubtful-debt rates: FC/Director right, checked at each month-end, reset at go-live)
 --
 -- What this file sets up:
 --   The firm's money accounts (cash in hand, petty cash and up to four
@@ -66,6 +66,10 @@ alter table app_settings add column if not exists doubtful_debt_bands jsonb not 
 alter table app_settings add column if not exists doubtful_debt_other_pct numeric(5,2) not null default 0;
 alter table app_settings add column if not exists doubtful_debt_rates_note text;
 alter table app_settings add column if not exists doubtful_debt_rates_example boolean not null default false;
+-- When the rates were last saved, and by whom. Blank = never entered, so
+-- every band is 0% and a reminder shows (running line, month-end screen).
+alter table app_settings add column if not exists doubtful_debt_rates_set_at timestamptz;
+alter table app_settings add column if not exists doubtful_debt_rates_set_by uuid references app_users(id);
 
 do $$
 begin
@@ -103,6 +107,34 @@ begin
     on conflict do nothing;
   end if;
 end $$;
+
+-- New right: set the rates for doubtful debts. Directors and the FC always
+-- have every right; no other category gets it by default.
+insert into powers (code, name, description, sort) values
+  ('doubtful_debt_rates', 'Doubtful-debt rates', 'Enter or change the % for each age band used by the month-end provision for doubtful debts', 69)
+on conflict (code) do nothing;
+insert into permissions (code, kind, power_code, sort) values ('power.doubtful_debt_rates', 'power', 'doubtful_debt_rates', 10069)
+on conflict (code) do nothing;
+
+-- Rates saved before go-live are test values: going live puts every band
+-- back to 0% and the "not entered" reminder shows until the real rates are saved.
+create or replace function rb_dd_rates_go_live()
+returns trigger language plpgsql as $$
+begin
+  if old.training_mode and not new.training_mode then
+    new.doubtful_debt_bands := (select jsonb_agg(jsonb_build_object('upto', b->'upto', 'pct', 0) order by n)
+                                from jsonb_array_elements(new.doubtful_debt_bands) with ordinality t(b, n));
+    new.doubtful_debt_other_pct := 0;
+    new.doubtful_debt_rates_note := null;
+    new.doubtful_debt_rates_example := false;
+    new.doubtful_debt_rates_set_at := null;
+    new.doubtful_debt_rates_set_by := null;
+  end if;
+  return new;
+end $$;
+drop trigger if exists rb_dd_rates_go_live on app_settings;
+create trigger rb_dd_rates_go_live before update of training_mode on app_settings
+  for each row execute function rb_dd_rates_go_live();
 
 -- ---------------------------------------------------------------------
 -- 2. Chart of accounts: two Ruchi Buds accounts for the provision
@@ -1194,6 +1226,9 @@ begin
     'customers', v_cust, 'required_paise', v_req, 'existing_paise', v_existing, 'change_paise', v_req - v_existing,
     'rates_note', (select doubtful_debt_rates_note from app_settings where id = 1),
     'rates_example', (select doubtful_debt_rates_example from app_settings where id = 1),
+    'rates_entered', (select doubtful_debt_rates_set_at is not null from app_settings where id = 1),
+    'rates_set_at', (select doubtful_debt_rates_set_at from app_settings where id = 1),
+    'rates_set_by', (select u.full_name from app_settings s join app_users u on u.id = s.doubtful_debt_rates_set_by where s.id = 1),
     'rates_all_zero', not exists (select 1 from jsonb_array_elements(v_bands) b where coalesce((b->>'pct')::numeric, 0) > 0) and v_other_pct = 0);
 end $$;
 
@@ -1470,13 +1505,16 @@ exception when unique_violation then
   raise exception 'There is already a category called "%".', rb_txt(p, 'name');
 end $$;
 
--- Settings: expense approval limit and the CA's rates for doubtful debts.
-create or replace function rb_save_cashbank_settings(p jsonb)
-returns void language plpgsql security definer set search_path = public as $$
-declare v_me uuid := rb_require('settings.edit', 'change settings'); v_bands jsonb := p->'doubtful_debt_bands'; b jsonb; v_prev int := -1;
-        i int := 0; v_n int; v_pct numeric;
+-- The CA's rates for doubtful debts: one % per age band (days past the due
+-- date) and one for balances not on an invoice. FC or Directors only.
+-- A blank rate is 0%. Used from Settings and from month-end step 2.
+create or replace function rb_save_doubtful_debt_rates(p jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_me uuid := rb_require('power.doubtful_debt_rates', 'change the rates for doubtful debts');
+        v_bands jsonb := p->'doubtful_debt_bands'; b jsonb; v_prev int := -1; i int := 0; v_n int; v_pct numeric; v_old jsonb; v_new jsonb;
 begin
   if v_bands is not null then
+    if jsonb_typeof(v_bands) <> 'array' then raise exception 'The age bands are missing.'; end if;
     v_n := jsonb_array_length(v_bands);
     if v_n < 2 or v_n > 10 then raise exception 'Use between 2 and 10 age bands.'; end if;
     for b in select * from jsonb_array_elements(v_bands) loop
@@ -1498,12 +1536,36 @@ begin
   if p ? 'doubtful_debt_other_pct' and coalesce(nullif(p->>'doubtful_debt_other_pct', '')::numeric, 0) not between 0 and 100 then
     raise exception 'Each rate must be between 0 and 100%%.';
   end if;
+  select jsonb_build_object('bands', doubtful_debt_bands, 'other_pct', doubtful_debt_other_pct, 'note', doubtful_debt_rates_note)
+  into v_old from app_settings where id = 1;
   update app_settings set
-    expense_approval_limit_paise = case when p ? 'expense_approval_limit_paise' then rb_int(p, 'expense_approval_limit_paise') else expense_approval_limit_paise end,
     doubtful_debt_bands = coalesce(v_bands, doubtful_debt_bands),
     doubtful_debt_other_pct = case when p ? 'doubtful_debt_other_pct' then coalesce(nullif(p->>'doubtful_debt_other_pct', '')::numeric, 0) else doubtful_debt_other_pct end,
     doubtful_debt_rates_note = case when p ? 'doubtful_debt_rates_note' then rb_txt(p, 'doubtful_debt_rates_note') else doubtful_debt_rates_note end,
-    doubtful_debt_rates_example = case when v_bands is not null or p ? 'doubtful_debt_other_pct' then false else doubtful_debt_rates_example end,
+    doubtful_debt_rates_example = false,
+    doubtful_debt_rates_set_at = now(), doubtful_debt_rates_set_by = v_me,
+    updated_at = now(), updated_by = v_me
+  where id = 1;
+  select jsonb_build_object('bands', doubtful_debt_bands, 'other_pct', doubtful_debt_other_pct, 'note', doubtful_debt_rates_note)
+  into v_new from app_settings where id = 1;
+  perform rb_audit_write('DOUBTFUL_DEBT_RATES', 'app_settings', '1', v_old, v_new, null);
+  return v_new;
+end $$;
+
+-- Settings: expense approval limit, and the doubtful-debt rates (which need
+-- the FC's or a Director's right, see above).
+create or replace function rb_save_cashbank_settings(p jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_me uuid := rb_require('settings.edit', 'change settings');
+begin
+  if p ? 'doubtful_debt_bands' or p ? 'doubtful_debt_other_pct' then
+    perform rb_save_doubtful_debt_rates(p);
+  elsif p ? 'doubtful_debt_rates_note' then
+    perform rb_require('power.doubtful_debt_rates', 'change the rates for doubtful debts');
+    update app_settings set doubtful_debt_rates_note = rb_txt(p, 'doubtful_debt_rates_note') where id = 1;
+  end if;
+  update app_settings set
+    expense_approval_limit_paise = case when p ? 'expense_approval_limit_paise' then rb_int(p, 'expense_approval_limit_paise') else expense_approval_limit_paise end,
     updated_at = now(), updated_by = v_me
   where id = 1;
 end $$;
@@ -1903,7 +1965,7 @@ begin
                'rb_save_expense', 'rb_approve_expense', 'rb_refuse_expense', 'rb_reverse_expense', 'rb_add_expense_photo',
                'rb_expense_photos', 'rb_pay_expense_bill', 'rb_save_transfer', 'rb_save_partner_entry', 'rb_save_cash_count',
                'rb_reverse_cash_entry', 'rb_hard_delete_cash_entry', 'rb_save_money_account', 'rb_save_expense_category',
-               'rb_save_cashbank_settings', 'rb_save_absorption_setup', 'rb_set_absorption_method', 'rb_absorption_preview',
+               'rb_save_cashbank_settings', 'rb_save_doubtful_debt_rates', 'rb_save_absorption_setup', 'rb_set_absorption_method', 'rb_absorption_preview',
                'rb_post_absorption', 'rb_provision_preview', 'rb_post_provision', 'rb_reverse_month_end', 'rb_bank_recon',
                'rb_save_bank_recon', 'rb_reopen_bank_recon', 'rb_money_balances', 'rb_cash_book', 'rb_partner_balances',
                'rb_expense_report', 'rb_month_end_status', 'rb_pur_pay', 'rb_allocate_payment', 'rb_reverse_supplier_payment',
@@ -1917,7 +1979,7 @@ grant execute on function
   rb_add_expense_photo(bigint, text), rb_expense_photos(bigint), rb_pay_expense_bill(jsonb), rb_save_transfer(jsonb),
   rb_save_partner_entry(jsonb), rb_save_cash_count(jsonb), rb_reverse_cash_entry(text, bigint, date, text),
   rb_hard_delete_cash_entry(text, bigint), rb_save_money_account(jsonb), rb_save_expense_category(jsonb),
-  rb_save_cashbank_settings(jsonb), rb_save_absorption_setup(jsonb), rb_set_absorption_method(text, text),
+  rb_save_cashbank_settings(jsonb), rb_save_doubtful_debt_rates(jsonb), rb_save_absorption_setup(jsonb), rb_set_absorption_method(text, text),
   rb_absorption_preview(date, jsonb, boolean), rb_post_absorption(date, jsonb, boolean), rb_provision_preview(date, boolean),
   rb_post_provision(date, boolean), rb_reverse_month_end(bigint, text), rb_bank_recon(int, date), rb_save_bank_recon(jsonb),
   rb_reopen_bank_recon(int, date, text), rb_money_balances(date), rb_cash_book(int, date, date), rb_partner_balances(date),
