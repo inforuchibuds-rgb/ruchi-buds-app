@@ -5,6 +5,7 @@
 // training mode and go-live, demo data, backups and the keep-awake check.
 // Module 6 adds: expense approval limit and the CA's rates for doubtful debts.
 // Module 9 adds: the last restore and restore drill, and the link to Restore a backup.
+// Running line: a section filled by runningline.js (own choice and company messages).
 // =====================================================================
 (function () {
   'use strict';
@@ -133,6 +134,8 @@
       (edit ? '<div class="actions"><label class="btn" for="st-wmfile" style="margin:0">Choose image…</label><input id="st-wmfile" type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp" class="hidden">' +
         '<button type="button" id="st-wmreset">Use the standard word mark</button></div>' : '') + '</section>' +
       (edit ? '<div class="actions" style="position:sticky;bottom:0;background:var(--bg);padding:.5rem 0;z-index:5"><button class="primary" id="st-save">Save settings</button><span id="st-saved" class="muted"></span></div>' : '') +
+      // ---- running line: own choice and company messages (runningline.js)
+      '<section class="card" id="st-ticker"></section>' +
       // ---- training and go-live
       '<section class="card" id="st-golive"></section>' +
       // ---- demo
@@ -249,6 +252,7 @@
       });
     }
 
+    if (RB.runningLineSection) RB.runningLineSection($('#st-ticker', body));
     drawGoLive($('#st-golive', body), s);
     drawDemo($('#st-demo', body));
     drawBackup($('#st-backup', body));

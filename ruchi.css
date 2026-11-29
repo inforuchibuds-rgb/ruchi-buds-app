@@ -47,6 +47,17 @@ h1 { font-size: 1.4rem; } h2 { font-size: 1.15rem; } h3 { font-size: 1rem; }
 .banner .who small { display: block; opacity: .85; }
 .banner button { background: transparent; color: var(--white); border: 1px solid rgba(255,255,255,.5); }
 .banner button:hover { background: rgba(255,255,255,.12); }
+/* Your initials in the top bar open a small menu (Running line, Change my password). */
+.me-wrap { position: relative; }
+.banner .who { border-color: transparent; padding: .2rem .5rem; min-height: 0; font-weight: 600; }
+.banner .who:hover, .banner .who[aria-expanded=true] { border-color: rgba(255,255,255,.5); }
+.banner .who small { font-weight: 400; }
+.me-menu { position: absolute; right: 0; top: calc(100% + .35rem); min-width: 13rem; background: var(--white); color: var(--brown);
+  border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 6px 18px rgba(0,0,0,.18); padding: .3rem 0; z-index: 30; }
+.me-menu [role=menuitem] { display: block; width: 100%; text-align: left; background: transparent; color: var(--brown); border: none;
+  border-radius: 0; padding: .6rem 1rem; font: inherit; font-size: .95rem; text-decoration: none; min-height: var(--tap); box-sizing: border-box; }
+.me-menu .me-signout { display: none; border-top: 1px solid var(--line); }
+.me-menu [role=menuitem]:hover, .me-menu [role=menuitem]:focus { background: var(--cream); outline: none; }
 .training-strip {
   background: var(--ruchi-yellow); color: var(--brown); text-align: center;
   font-size: .85rem; font-weight: 600; padding: .25rem 1rem;
@@ -190,9 +201,6 @@ table.ticks .soon { font-size: .75rem; color: var(--muted); font-weight: 400; }
 /* Running line on the yellow strip */
 .ticker { display: flex; align-items: center; white-space: nowrap; padding: 0; }
 .ticker-view { flex: 1 1 auto; overflow: hidden; padding: .25rem 0; min-width: 0; }
-.ticker-set { flex: 0 0 auto; min-height: 0; height: 1.9rem; width: 2.2rem; padding: 0; border: none; border-left: 1px solid rgba(74,41,35,.25);
-  border-radius: 0; background: transparent; color: var(--brown); font-size: 1rem; }
-.ticker-set:hover { background: rgba(255,255,255,.35); }
 .ticker-track { display: inline-block; padding-left: 100%; animation: rb-ticker 20s linear infinite; }
 .ticker-track > * { display: inline; }
 .ticker-track i { font-style: normal; margin: 0 1.25rem; opacity: .6; }
@@ -271,6 +279,10 @@ table.ticks.lines td input, table.ticks.lines td select { min-height: 40px; }
   .banner { padding: .35rem .75rem; }
   .banner .wordmark { height: 32px; }
   .banner .who small { display: none; }
+  .me-menu { right: auto; left: 0; }
+  /* On a phone, Sign out lives in the menu under your initials so the top bar fits. */
+  #btn-signout { display: none; }
+  .me-menu .me-signout { display: block; }
   .menu { grid-template-columns: repeat(2, 1fr); }
   .modal-bg { padding: .5rem; }
 }
@@ -435,6 +447,9 @@ table.sf-lines td.n { text-align: right; white-space: nowrap; font-weight: 700; 
 .tile .count { background: var(--ruchi-red); color: #FFF; border-radius: 999px; font-size: .75rem; padding: .05rem .5rem; }
 .sh-photo { width: 64px; height: 48px; object-fit: cover; border-radius: 4px; display: block; background: var(--cream); }
 .sh-link { word-break: break-all; }
+/* Settings, Running line: the company messages list */
+table.rl-table td { text-align: left; vertical-align: top; }
+table.rl-table th { text-align: left; }
 
 /* ---------- training copy (training.js) ---------- */
 /* Orange, with light stripes, so nobody mistakes it for the real books. */
