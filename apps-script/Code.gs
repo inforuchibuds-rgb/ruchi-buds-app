@@ -1,6 +1,6 @@
 /**
  * =====================================================================
- * RUCHI BUDS APP · Code.gs · Version 1.5 · 28-Nov-2026 (1.5: training copy)
+ * RUCHI BUDS APP · Code.gs · Version 1.6 · 03-Dec-2026 (1.6: very long cells shortened; 1.5: training copy)
  * One Google Apps Script for:
  *   - nightlyBackup(): copies every table to a dated folder in Google
  *     Drive ("Ruchi Buds Backups/2026-11-26") and keeps the last 30 days.
@@ -205,6 +205,13 @@ function reportSheet_() {
   return ss;
 }
 
+/** A cell holds at most 50,000 characters in Google Sheets (32,767 in Excel). */
+function cap_(v) {
+  if (typeof v === 'string' && v.length > 32000)
+    return 'Too long for a spreadsheet (' + v.length + ' characters). Full value is in the nightly JSON backup.';
+  return v;
+}
+
 /** Replaces one tab with the rows (objects), header from the first row's keys. */
 function writeTab_(ss, name, rows) {
   var sh = ss.getSheetByName(name) || ss.insertSheet(name);
@@ -216,8 +223,8 @@ function writeTab_(ss, name, rows) {
       var v = r[k];
       if (v === null || v === undefined) return '';
       if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return new Date(v + 'T00:00:00');   // a real date for Looker
-      if (typeof v === 'object') return JSON.stringify(v);
-      return v;
+      if (typeof v === 'object') v = JSON.stringify(v);
+      return cap_(v);
     });
   }));
   for (var i = 0; i < data.length; i += 5000) {

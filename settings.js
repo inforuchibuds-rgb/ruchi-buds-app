@@ -1,5 +1,5 @@
 // =====================================================================
-// RUCHI BUDS APP · settings.js · Version 1.5 · 28-Nov-2026
+// RUCHI BUDS APP · settings.js · Version 1.6 · 03-Dec-2026 (1.6: Excel backup handles very long cells)
 // 1.5: Backups shows the last emergency workbook and the last fallback load.
 // Firm details, partners and profit share, entry rules, word mark,
 // training mode and go-live, demo data, backups and the keep-awake check.
@@ -28,11 +28,35 @@
     }
     const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
     if (excel) {
-      const wb = XLSX.utils.book_new();
-      tables.forEach((t) => {
-        const flat = out[t].map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v !== null && typeof v === 'object' ? JSON.stringify(v) : v])));
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(flat.length ? flat : [{}]), t.slice(0, 31));
+      // Excel holds at most 32,767 characters in one cell. Longer values
+      // (e.g. a background picture) are replaced by a note and listed on the
+      // "Read me" sheet; the file for restore keeps them in full.
+      const MAX = 32000, cut = [], used = {};
+      const sheetName = (t) => {
+        let n = t.slice(0, 31), i = 2;
+        while (used[n.toLowerCase()]) { const s = '~' + i++; n = t.slice(0, 31 - s.length) + s; }
+        used[n.toLowerCase()] = true; return n;
+      };
+      sheetName('Read me');
+      const sheets = tables.map((t) => {
+        const name = sheetName(t);
+        const flat = out[t].map((r, i) => Object.fromEntries(Object.entries(r).map(([k, v]) => {
+          if (v !== null && typeof v === 'object') v = JSON.stringify(v);
+          if (typeof v === 'string' && v.length > MAX) {
+            cut.push([t, name, i + 2, k, v.length]);
+            v = 'Too long for Excel (' + v.length.toLocaleString('en-IN') + ' characters). Full value is in the file for restore.';
+          }
+          return [k, v];
+        })));
+        return [name, XLSX.utils.json_to_sheet(flat.length ? flat : [{}])];
       });
+      const readme = [['Ruchi Buds backup (Excel copy)'], ['Taken at', new Date().toLocaleString('en-IN')],
+        ['One sheet per database table, one row per record. To restore, use the file for restore (.json), not this file.'], [''],
+        cut.length ? ['Cells shortened because they were too long for Excel: ' + cut.length] : ['No cells were shortened.']];
+      if (cut.length) { readme.push(['Table', 'Sheet', 'Excel row', 'Column', 'Characters']); readme.push(...cut); }
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(readme), 'Read me');
+      sheets.forEach(([name, ws]) => XLSX.utils.book_append_sheet(wb, ws, name));
       XLSX.writeFile(wb, 'ruchi-buds-backup-' + stamp + '.xlsx');
     } else {
       const blob = new Blob([JSON.stringify({ app: 'Ruchi Buds', taken_at: new Date().toISOString(), tables: out }, null, 1)], { type: 'application/json' });

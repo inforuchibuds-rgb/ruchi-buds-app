@@ -1,6 +1,6 @@
 /**
  * =====================================================================
- * RUCHI BUDS APP · Fallback.gs · Version 1.0 · 28-Nov-2026
+ * RUCHI BUDS APP · Fallback.gs · Version 1.1 · 03-Dec-2026 (1.1: very long cells shortened)
  * The emergency workbook and the fallback app (for when the app is down).
  *
  *   emergencyWorkbook(): every night (about 3 AM India time) refreshes the
@@ -200,8 +200,8 @@ function titleRow_(sh, row, text, right, width) {
 function cellValue_(v) {
   if (v === null || v === undefined) return '';
   if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return new Date(v + 'T00:00:00');
-  if (typeof v === 'object') return JSON.stringify(v);
-  return v;
+  if (typeof v === 'object') v = JSON.stringify(v);
+  return cap_(v);   // in Code.gs: shortens cells too long for Sheets/Excel
 }
 
 function writeEmergencyTab_(ss, tab, data, asAt) {
