@@ -4,31 +4,50 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- RUCHI BUDS APP · Fallback.html · Version 1.0 · 28-Nov-2026 · the fallback app's page (served by Fallback.gs) -->
+<!-- RUCHI BUDS APP · Fallback.html · Version 1.1 · 12-Dec-2026 (1.1: looks like the app: banner, Home tiles, Back/Home/Refresh/Print/Help) · the fallback app's page (served by Fallback.gs) -->
 <style>
-  :root { --red: #971B1E; --yellow: #FCB315; --cream: #FFF3D6; --brown: #4A2923; --green: #4F6B45; --line: #e3d9c6; --muted: #6b625a; }
+  /* The same look as the app (ruchi.css): maroon banner with the word mark, yellow strip,
+     Back / Home / title / Refresh, Print, Help on every screen, and tiles on Home. */
+  :root { --red: #971B1E; --red-dark: #7A1417; --yellow: #FCB315; --cream: #FFF3D6; --brown: #4A2923; --green: #4F6B45; --line: #E6D9BF; --muted: #7B655E; --tap: 44px; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #faf6ee; color: #222; font-size: 16px; }
-  header { background: var(--red); color: #fff; padding: 10px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  header .brand { color: var(--yellow); font-weight: 800; letter-spacing: .06em; font-size: 1.15rem; }
-  header .brand small { color: #fff; font-weight: 400; letter-spacing: 0; font-size: .85rem; margin-left: 6px; }
-  header .who { margin-left: auto; font-size: .85rem; }
-  header button { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.6); padding: 4px 10px; }
-  .strip { background: var(--yellow); color: var(--brown); padding: 6px 16px; font-size: .88rem; }
-  nav { display: flex; gap: 4px; padding: 8px 12px 0; overflow-x: auto; background: #fff; border-bottom: 1px solid var(--line); }
-  nav button { border: 0; border-bottom: 3px solid transparent; background: none; padding: 10px 12px; font-size: .95rem; color: var(--brown); white-space: nowrap; border-radius: 0; }
-  nav button.on { border-bottom-color: var(--red); color: var(--red); font-weight: 700; }
-  main { max-width: 900px; margin: 0 auto; padding: 16px; }
-  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
-  h2 { color: var(--red); margin: 0 0 12px; font-size: 1.2rem; }
+  body { margin: 0; font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background: #FBF8F2; color: var(--brown); font-size: 16px; line-height: 1.45; }
+  header.banner { background: var(--red); color: #fff; display: flex; align-items: center; gap: .75rem; padding: .4rem 1rem; position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+  header.banner .wordmark { height: 40px; width: auto; display: block; }
+  header.banner .brandtxt { color: var(--yellow); font-weight: 800; letter-spacing: .06em; font-size: 1.15rem; }
+  header.banner .tag { background: var(--yellow); color: var(--brown); font-size: .75rem; font-weight: 700; padding: .1rem .5rem; border-radius: 999px; white-space: nowrap; }
+  header.banner .spacer { flex: 1; }
+  header.banner .who { font-size: .9rem; text-align: right; line-height: 1.2; font-weight: 600; }
+  header.banner .who small { display: block; opacity: .85; font-weight: 400; }
+  header.banner button { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); }
+  header.banner button:hover { background: rgba(255,255,255,.12); }
+  .strip { background: var(--yellow); color: var(--brown); text-align: center; font-size: .85rem; font-weight: 600; padding: .3rem 1rem; }
+  main { max-width: 1200px; margin: 0 auto; padding: 1rem; }
+  .page-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: 1rem; padding-bottom: .75rem; border-bottom: 1px solid var(--line); }
+  .page-head h1 { margin: 0; flex: 1 1 12rem; min-width: 0; color: var(--red-dark); font-size: 1.4rem; }
+  .nav-btns, .page-extra { display: flex; gap: .5rem; flex: 0 0 auto; flex-wrap: wrap; }
+  .menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .75rem; }
+  .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem; min-height: 110px; padding: .75rem; text-align: center;
+          background: #fff; color: var(--brown); border: 1px solid var(--line); border-radius: 8px; font-weight: 600; cursor: pointer; }
+  .tile:hover, .tile:focus-visible { border-color: var(--red); box-shadow: 0 0 0 2px var(--cream); }
+  .tile .ico { font-size: 1.8rem; line-height: 1; }
+  .tile .count { background: var(--red); color: #fff; border-radius: 999px; font-size: .75rem; padding: .05rem .5rem; }
+  .helpbox { background: var(--cream); border: 1px solid #f1dca8; border-radius: 8px; padding: .75rem 1rem; margin-bottom: 1rem; font-size: .92rem; }
+  @media (max-width: 640px) { .lbl { display: none; } header.banner .tag { display: none; } .page-head h1 { flex-basis: 100%; order: -1; } }
+  @media print { header.banner, .strip, .page-head .nav-btns, .page-extra, .actions, .menu { display: none !important; } body { background: #fff; } }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+  h2 { color: var(--red-dark); margin: 0 0 12px; font-size: 1.15rem; }
   h3 { color: var(--brown); margin: 16px 0 8px; font-size: 1rem; }
-  label { display: block; font-size: .85rem; color: var(--muted); margin: 10px 0 4px; }
-  input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cfc3ad; border-radius: 8px; font-size: 1rem; background: #fff; }
-  textarea { min-height: 60px; }
-  button { font-size: 1rem; padding: 10px 16px; border-radius: 8px; border: 1px solid #cfc3ad; background: #fff; cursor: pointer; color: #222; }
-  button.primary { background: var(--red); color: #fff; border-color: var(--red); font-weight: 700; }
-  button.gold { background: var(--yellow); color: var(--brown); border-color: var(--yellow); font-weight: 700; }
-  button.small { padding: 6px 10px; font-size: .85rem; }
+  label { display: block; font-size: .9rem; font-weight: 600; color: var(--brown); margin: 10px 0 4px; }
+  input, select, textarea { width: 100%; min-height: var(--tap); padding: .5rem .65rem; border: 1px solid #CDBFA6; border-radius: 6px; font: inherit; background: #fff; color: inherit; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--yellow); outline-offset: 0; border-color: var(--red); }
+  textarea { min-height: 80px; }
+  input[type=checkbox] { width: 22px; height: 22px; min-height: 0; padding: 0; accent-color: var(--red); vertical-align: middle; margin: 0 .4rem 0 0; }
+  button { min-height: var(--tap); font: inherit; font-weight: 600; padding: .5rem 1rem; border-radius: 6px; border: 1px solid #CDBFA6; background: #fff; cursor: pointer; color: var(--brown);
+           display: inline-flex; align-items: center; justify-content: center; gap: .35rem; }
+  button.primary { background: var(--red); color: #fff; border-color: var(--red); }
+  button.primary:hover { background: var(--red-dark); }
+  button.gold { background: var(--yellow); color: var(--brown); border-color: var(--yellow); }
+  button.small { min-height: 34px; padding: 4px 10px; font-size: .85rem; }
   button:disabled { opacity: .5; cursor: default; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; }
   .row > * { flex: 1 1 160px; }
@@ -47,7 +66,7 @@
   .msg.info { background: var(--cream); color: var(--brown); border: 1px solid #f1dca8; }
   table { width: 100%; border-collapse: collapse; font-size: .9rem; }
   th, td { padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-  th { background: var(--cream); color: var(--brown); position: sticky; top: 0; }
+  th { background: var(--cream); color: var(--brown); position: sticky; top: 0; font-weight: 700; }
   td.n, th.n { text-align: right; white-space: nowrap; }
   .tablewrap { overflow-x: auto; max-height: 60vh; }
   .badge { display: inline-block; font-size: .75rem; padding: 2px 8px; border-radius: 10px; background: #eee; }
@@ -62,20 +81,21 @@
 </style>
 </head>
 <body>
-<header>
-  <div class="brand">RUCHI BUDS <small>Fallback app</small></div>
+<header class="banner">
+  <img id="logo" class="wordmark hidden" alt="Ruchi Buds"><span class="brandtxt" id="brandtxt">RUCHI BUDS</span>
+  <span class="tag">Backup app</span>
+  <span class="spacer"></span>
   <div class="who" id="who"></div>
-  <button id="signout" class="small hidden">Sign out</button>
+  <button id="signout" type="button" class="hidden">Sign out</button>
 </header>
 <div class="strip" id="strip">Use this only while the main app is down.</div>
-<nav id="nav" class="hidden"></nav>
-<main id="main"></main>
+<main><div id="head"></div><div id="main"></div></main>
 <div class="busy hidden" id="busy">Working…</div>
 
 <script>
 (function () {
   'use strict';
-  var S = { token: null, d: null, tab: 'sale' };
+  var S = { token: null, d: null, tab: 'home', back: [] };
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -112,7 +132,7 @@
 
   // ---------- sign-in ----------
   function signIn(note) {
-    $('#nav').classList.add('hidden'); $('#signout').classList.add('hidden'); $('#who').textContent = '';
+    $('#head').innerHTML = ''; $('#signout').classList.add('hidden'); $('#who').textContent = '';
     $('#main').innerHTML = '<div class="card center"><h2>Sign in</h2>' +
       '<p>Use the email address you sign in to the app with. A 6-digit code will be emailed to you.</p>' +
       '<div id="si-msg">' + (note ? '<div class="msg info">' + esc(note) + '</div>' : '') + '</div>' +
@@ -129,41 +149,83 @@
     };
     $('#si-go').onclick = function () {
       call('fbVerify', [$('#si-email').value.trim(), $('#si-c').value.trim()]).then(function (r) {
-        S.token = r.token; store.set('fbtoken', r.token); load();
+        S.token = r.token; store.set('fbtoken', r.token); S.tab = 'home'; S.back = []; load();
       }, function (e) { show($('#si-msg'), esc(e.message)); });
     };
   }
   $('#signout').onclick = function () { call('fbSignOut', [S.token]).then(function () { S.token = null; store.set('fbtoken', null); signIn('Signed out.'); }); };
 
   // ---------- after sign-in ----------
+  var TILES = { sale: ['🧾', 'Sale'], receipt: ['💰', 'Receipt'], payment: ['👛', 'Payment'], purchase: ['🛒', 'Purchase'], stock: ['📦', 'Stock and cash moves'],
+                'return': ['↩️', 'Sales return'], order: ['🛍️', 'Shop order'], note: ['📒', 'Journal note'], balances: ['📊', 'Balances'], entries: ['📋', 'Entries'],
+                load: ['🏦', 'Load into app'] };
+  var HELP = {
+    home: 'The backup app keeps the shop running while the main app is down. Everything you save gets an FB number and goes into the app once it is back (a Director or the FC presses "Load into app").',
+    sale: 'Choose the customer and the packs. Prices and stock come from the app\'s copy shown in the yellow strip. Save to get the invoice as a PDF to send by WhatsApp or email.',
+    receipt: 'Money received from a customer. It lowers what they owe.', payment: 'Money paid to a supplier, or an expense paid.',
+    purchase: 'Goods bought. Enter the supplier\'s bill number, or tick "No supplier bill" and add a note.',
+    stock: 'Production made, stock lost (wastage), or money moved between cash and bank.', 'return': 'Goods a customer brought back, against their invoice.',
+    order: 'An online shop order taken by phone or WhatsApp. Make the sale from Entries when it is delivered.',
+    note: 'Anything else the FC must post later: write what happened and the amount.', balances: 'What customers and suppliers owe, cash and bank, and stock: last night\'s copy moved on by the fallback entries.',
+    entries: 'Everything saved here, with its FB number and whether it is in the app yet. Cancel one made in error before it is loaded.',
+    load: 'Press once the app is working again. Rows typed in the Emergency workbook\'s "Type in" tabs go in too. Nothing is ever posted twice.'
+  };
+  function tabs() {
+    var t = [];
+    if (can('sales.add')) t.push('sale');
+    if (can('receipts.add')) t.push('receipt');
+    if (can('purchases.add') || can('cash_bank.add')) t.push('payment');
+    if (can('purchases.add')) t.push('purchase');
+    if (can('production.add') || can('stock.add') || can('cash_bank.add')) t.push('stock');
+    if (can('sales.add')) t.push('return');
+    if (can('shop.edit') || can('sales.add')) t.push('order');
+    t.push('note', 'balances', 'entries');
+    if (S.d.me.protected) t.push('load');
+    return t;
+  }
   function load(tab) {
     return api('init').then(function (d) {
       S.d = d;
-      $('#who').textContent = d.me.name + ' · ' + d.me.role;
+      $('#who').innerHTML = esc(d.me.short_name || d.me.name) + '<small>' + esc(d.me.role) + '</small>';
+      $('#who').title = d.me.name;
       $('#signout').classList.remove('hidden');
-      $('#strip').innerHTML = 'Prices, balances and stock are from the app\'s copy of <b>' + fdt(d.taken_at) + '</b>' +
+      $('#strip').innerHTML = 'Backup app · prices, balances and stock are from the app\'s copy of <b>' + fdt(d.taken_at) + '</b>' +
         (d.pending ? ', plus ' + d.pending + ' fallback ' + (d.pending === 1 ? 'entry' : 'entries') + ' not yet in the app' : '') + '.';
-      var tabs = [];
-      if (can('sales.add')) tabs.push(['sale', 'Sale']);
-      if (can('receipts.add')) tabs.push(['receipt', 'Receipt']);
-      if (can('purchases.add') || can('cash_bank.add')) tabs.push(['payment', 'Payment']);
-      if (can('purchases.add')) tabs.push(['purchase', 'Purchase']);
-      if (can('production.add') || can('stock.add') || can('cash_bank.add')) tabs.push(['stock', 'Stock and cash moves']);
-      if (can('sales.add')) tabs.push(['return', 'Sales return']);
-      if (can('shop.edit') || can('sales.add')) tabs.push(['order', 'Shop order']);
-      tabs.push(['note', 'Journal note'], ['balances', 'Balances'], ['entries', 'Entries']);
-      if (d.me.protected) tabs.push(['load', 'Load into app']);
-      if (!tabs.some(function (t) { return t[0] === S.tab; })) S.tab = tabs[0][0];
       if (tab) S.tab = tab;
-      $('#nav').innerHTML = tabs.map(function (t) { return '<button data-t="' + t[0] + '"' + (t[0] === S.tab ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('');
-      $('#nav').classList.remove('hidden');
-      $$('#nav button').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.t; $$('#nav button').forEach(function (x) { x.classList.toggle('on', x === b); }); draw(); }; });
+      if (S.tab !== 'home' && tabs().indexOf(S.tab) < 0) S.tab = 'home';
       draw();
     }, function (e) { $('#main').innerHTML = '<div class="card"><div class="msg error">' + esc(e.message) + '</div></div>'; });
   }
-  function draw() { ({ sale: drawSale, receipt: drawReceipt, payment: drawPayment, purchase: drawPurchase, stock: drawStock, 'return': drawReturn,
-    order: drawOrder, note: drawNote, balances: drawBalances, entries: drawEntries, load: drawLoad })[S.tab](); }
-
+  function go(t) { if (t !== S.tab) S.back.push(S.tab); S.tab = t; draw(); window.scrollTo(0, 0); }
+  function draw() {
+    if (S.tab === 'home') return drawHome();
+    $('#head').innerHTML = '<div class="page-head"><div class="nav-btns"><button type="button" id="nav-back">‹ Back</button><button type="button" id="nav-home">⌂ Home</button></div>' +
+      '<h1>' + esc(TILES[S.tab][1]) + '</h1><div class="page-extra">' +
+      '<button type="button" id="pg-refresh" title="Load the figures again">⟳<span class="lbl"> Refresh</span></button>' +
+      '<button type="button" id="pg-print" title="Print this screen">🖨<span class="lbl"> Print</span></button>' +
+      '<button type="button" id="pg-help" title="Help for this screen">?<span class="lbl"> Help</span></button></div></div><div id="help" class="helpbox hidden"></div>';
+    $('#nav-back').onclick = function () { S.tab = S.back.pop() || 'home'; draw(); };
+    $('#nav-home').onclick = function () { S.back = []; S.tab = 'home'; draw(); };
+    $('#pg-refresh').onclick = function () { load(S.tab); };
+    $('#pg-print').onclick = function () { window.print(); };
+    $('#pg-help').onclick = function () { var h = $('#help'); h.textContent = HELP[S.tab] || ''; h.classList.toggle('hidden'); };
+    ({ sale: drawSale, receipt: drawReceipt, payment: drawPayment, purchase: drawPurchase, stock: drawStock, 'return': drawReturn,
+       order: drawOrder, note: drawNote, balances: drawBalances, entries: drawEntries, load: drawLoad })[S.tab]();
+  }
+  function drawHome() {
+    var d = S.d, waiting = d.entries.filter(function (e) { return e.status === 'Waiting' || e.status === 'Failed'; }).length;
+    $('#head').innerHTML = '<div class="page-head"><h1>Hello, ' + esc(String(d.me.name).split(' ')[0]) + '</h1>' +
+      '<div class="page-extra"><button type="button" id="pg-refresh">⟳<span class="lbl"> Refresh</span></button><button type="button" id="pg-help">?<span class="lbl"> Help</span></button></div></div>' +
+      '<div id="help" class="helpbox hidden"></div>';
+    $('#pg-refresh').onclick = function () { load('home'); };
+    $('#pg-help').onclick = function () { var h = $('#help'); h.textContent = HELP.home; h.classList.toggle('hidden'); };
+    $('#main').innerHTML = '<div class="msg info">The main app is down, so this backup app is open. Save entries here as usual; they go into the app once it is back.</div>' +
+      '<nav class="menu" id="nav">' + tabs().map(function (t) {
+        var n = t === 'entries' && waiting ? '<span class="count">' + waiting + '</span>' : '';
+        return '<button type="button" class="tile" data-t="' + t + '"><span class="ico" aria-hidden="true">' + TILES[t][0] + '</span>' + esc(TILES[t][1]) + n + '</button>';
+      }).join('') + '</nav>';
+    $$('#nav .tile').forEach(function (b) { b.onclick = function () { go(b.dataset.t); }; });
+  }
   var opt = function (v, t, sel) { return '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(t) + '</option>'; };
   var demo = function (x) { return x.is_demo ? ' (DEMO)' : ''; };
   function modeButtons(id, list, on) { return '<div class="modes" id="' + id + '">' + list.map(function (m) { return '<button type="button" data-m="' + m[0] + '"' + (m[0] === on ? ' class="on"' : '') + '>' + m[1] + '</button>'; }).join('') + '</div>'; }
@@ -504,7 +566,7 @@
         d.entries.map(function (e, i) {
           var st = String(e.status).split(' ')[0];
           return '<tr><td><b>' + esc(e.fb_no) + '</b><div class="hint">' + esc(e.entered_by) + '</div></td><td>' + KIND[e.kind] + '</td><td>' + fd(e.date) + '</td><td>' + esc(e.party) + '</td>' +
-            '<td class="n">' + rs(e.amount) + '</td><td><span class="badge ' + st + '">' + esc(e.status) + '</span>' + (e.app_ref ? '<div class="hint">In the app: ' + esc(e.app_ref) + '</div>' : '') +
+            '<td class="n">' + rs(Math.round(e.amount * 100)) + '</td><td><span class="badge ' + st + '">' + esc(e.status) + '</span>' + (e.app_ref ? '<div class="hint">In the app: ' + esc(e.app_ref) + '</div>' : '') +
             (e.message ? '<div class="hint">' + esc(e.message) + '</div>' : '') + '</td><td>' +
             (e.pdf_url ? '<a href="' + esc(e.pdf_url) + '" target="_blank"><button class="small">PDF</button></a> <button class="small" data-em="' + i + '">Email</button> ' : '') +
             (e.kind === 'shop_order' && ['Waiting', 'Failed'].indexOf(e.status) >= 0 && can('sales.add') ? '<button class="small" data-ms="' + i + '">Make the sale</button> ' : '') +
@@ -520,8 +582,7 @@
       if (note != null) api('done_by_hand', { entry_id: e.entry_id, note: note }).then(function () { load('entries'); }, function (x) { show($('#e-msg'), esc(x.message)); });
     }; });
     $$('[data-ms]').forEach(function (b) { b.onclick = function () {
-      S.fromOrder = d.entries[b.dataset.ms]; S.tab = 'sale';
-      $$('#nav button').forEach(function (x) { x.classList.toggle('on', x.dataset.t === 'sale'); }); draw();
+      S.fromOrder = d.entries[b.dataset.ms]; go('sale');
     }; });
     $$('[data-em]').forEach(function (b) { b.onclick = function () {
       var e = d.entries[b.dataset.em], to = prompt('Email ' + e.fb_no + ' to:', (e.view && e.view.email) || '');
@@ -533,13 +594,20 @@
   function drawLoad() {
     var waiting = S.d.entries.filter(function (e) { return e.status === 'Waiting' || e.status === 'Failed'; }).length;
     $('#main').innerHTML = '<div class="card"><h2>Load into app</h2>' +
-      '<p>Once the app is working again, press the button. Each fallback entry is posted in the app with its FB number, as the person who entered it, and checked against their rights. ' +
+      '<p>Once the app is working again, press the button. Each fallback entry, and each row typed in the Emergency workbook\'s "Type in" tabs, is posted in the app with its FB number, as the person who entered it, and checked against their rights. ' +
       'An entry already loaded is never posted again, so it is safe to press more than once.</p>' +
       '<div class="msg info">' + waiting + ' ' + (waiting === 1 ? 'entry is' : 'entries are') + ' waiting to be loaded.</div>' +
-      '<div class="actions"><button class="primary" id="l-go"' + (waiting ? '' : ' disabled') + '>Load into app</button></div><div id="l-res"></div></div>';
+      '<div class="actions"><button class="primary" id="l-go">Load into app</button>' +
+      '<button type="button" id="l-typed">Check rows typed in the Sheet now</button></div><div id="l-res"></div></div>';
+    $('#l-typed').onclick = function () {
+      api('queue_typed').then(function (r) {
+        load('load').then(function () { show($('#l-res'), r.queued + ' typed row group(s) got an FB number' + (r.failed ? ', ' + r.failed + ' could not (see the Status column in the Sheet)' : '') + '.', r.failed ? 'error' : 'ok'); });
+      }, function (e) { show($('#l-res'), esc(e.message)); });
+    };
     $('#l-go').onclick = function () {
       api('load').then(function (r) {
-        var html = '<div class="msg ' + (r.failed.length ? 'error' : 'ok') + '">' + r.loaded + ' posted in the app' + (r.already ? ', ' + r.already + ' were already there' : '') +
+        var html = '<div class="msg ' + (r.failed.length ? 'error' : 'ok') + '">' + (r.typed_queued ? r.typed_queued + ' typed in the Sheet got an FB number. ' : '') +
+          r.loaded + ' posted in the app' + (r.already ? ', ' + r.already + ' were already there' : '') +
           (r.failed.length ? ', ' + r.failed.length + ' could not be posted (below)' : '') + '.' + (r.left ? ' ' + r.left + ' are left: press the button again.' : '') + '</div>';
         if (r.failed.length) html += '<table><thead><tr><th>No.</th><th>Kind</th><th>Who</th><th>Why</th></tr></thead><tbody>' + r.failed.map(function (f) {
           return '<tr><td>' + esc(f.fb_no) + '</td><td>' + esc(f.kind) + '</td><td>' + esc(f.party) + '</td><td>' + esc(f.error) + '</td></tr>'; }).join('') + '</tbody></table>' +
@@ -549,6 +617,9 @@
     };
   }
 
+  function logo(src) { if (!src) return; $('#logo').src = src; $('#logo').classList.remove('hidden'); $('#brandtxt').classList.add('hidden'); }
+  if (store.get('fblogo')) logo(store.get('fblogo'));
+  else google.script.run.withSuccessHandler(function (src) { store.set('fblogo', src || null); logo(src); }).withFailureHandler(function () {}).fbLogo();
   S.token = store.get('fbtoken');
   if (S.token) load(); else signIn();
 })();

@@ -36,7 +36,7 @@ call('emergencyWorkbook');
 const ss = Object.values(G.sheets)[0];
 const names = ss.getSheets().map((s) => s.getName());
 ok(names[0] === 'Start here' && names[1] === 'Owed' && names.indexOf('Journals') > 0 && names.indexOf('Users and roles') > 0, 'Workbook tabs in order: ' + names.slice(0, 4).join(', ') + ' …');
-ok(names.indexOf('Fallback entries') > names.indexOf('Users and roles') && names.filter((x) => /^App down - /.test(x)).length === 9, 'Fallback entries tab and nine blank "App down" tabs');
+ok(names.indexOf('Fallback entries') > names.indexOf('Users and roles') && names.filter((x) => /^Type in - /.test(x)).length === 8 && names.indexOf('Type-in lists') > 0, 'Fallback entries tab, eight "Type in" tabs and their lists');
 ok(names.indexOf('Sheet1') < 0, 'The empty first sheet is removed');
 const owed = ss.getSheetByName('Owed');
 ok(/RUCHI BUDS · Owed/.test(owed.getRange(1, 1).getValues()[0][0]), 'Each tab starts with the RUCHI BUDS title band and the "as at" time');
@@ -48,10 +48,11 @@ ok(packFile && JSON.parse(packFile.content).users.length === 3, 'The fallback ap
 ok(G.root.folders[0].name === 'Ruchi Buds Backups' && G.root.folders[0].folders[0].name === 'Emergency', 'Saved in Ruchi Buds Backups / Emergency');
 ok(G.sql("select count(*) from backup_log where kind = 'emergency' and status = 'ok'") === '1', 'The run is in the app\'s backup log');
 ok(ss.file.editors.indexOf('info.ruchibuds@gmail.com') >= 0 && ss.file.editors.length === 1, 'Shared with the Director only (Directors and the FC)');
-// A re-run keeps typed entries in the App down tabs.
-ss.getSheetByName('App down - Sales').getRange(3, 3).setValue('Hand-written customer');
+// A re-run keeps typed rows in the Type in tabs.
+ss.getSheetByName('Type in - Journal notes').getRange(3, 2).setValue('Hand-written note');
 call('emergencyWorkbook');
-ok(ss.getSheetByName('App down - Sales').getRange(3, 3).getValues()[0][0] === 'Hand-written customer', 'The nightly refresh never wipes the App down tabs');
+ok(ss.getSheetByName('Type in - Journal notes').getRange(3, 2).getValues()[0][0] === 'Hand-written note', 'The nightly refresh never wipes the Type in tabs');
+ss.getSheetByName('Type in - Journal notes').getRange(3, 2).setValue('');
 
 // 2. Sign-in with an emailed code
 throws(() => call('fbSendCode', 'stranger@example.com'), 'not an active user', 'Only app users can sign in');
@@ -189,18 +190,36 @@ async function page() {
   await pg.waitForSelector('#si-code:not(.hidden)');
   const c = G.sent.filter((m) => m.to === 'sales@example.com').pop().subject.match(/(\d{6})/)[1];
   await pg.fill('#si-c', c); await pg.click('#si-go');
+  await pg.waitForSelector('#nav .tile[data-t="sale"]');
+  ok(await pg.isVisible('header.banner img.wordmark') && /Hello, Real/.test(await pg.textContent('.page-head h1')), 'Home looks like the app: word mark in the banner, Hello and tiles');
+  await pg.screenshot({ path: path.join(out, 'fallback-home-phone.png'), fullPage: true });
+  await pg.click('#nav .tile[data-t="sale"]');
   await pg.waitForSelector('#s-save');
+  ok(await pg.isVisible('#nav-back') && await pg.isVisible('#nav-home') && await pg.isVisible('#pg-refresh') && await pg.isVisible('#pg-help'), 'Each screen has Back, Home, Refresh, Print and Help, as in the app');
   await pg.selectOption('.l-key', prod.key);
   await pg.fill('.l-qty', '1');
   await pg.screenshot({ path: path.join(out, 'fallback-sale-phone.png'), fullPage: true });
   await pg.click('#s-save');
   await pg.waitForSelector('#d-new');
   await pg.screenshot({ path: path.join(out, 'fallback-sale-done-phone.png') });
-  await pg.click('nav button[data-t="balances"]'); await pg.waitForSelector('#b-q');
+  await pg.click('#nav-home'); await pg.click('#nav .tile[data-t="balances"]'); await pg.waitForSelector('#b-q');
   await pg.screenshot({ path: path.join(out, 'fallback-balances-phone.png') });
-  await pg.click('nav button[data-t="entries"]'); await pg.waitForTimeout(300);
+  await pg.click('#nav-back'); await pg.click('#nav .tile[data-t="entries"]'); await pg.waitForTimeout(300);
   await pg.screenshot({ path: path.join(out, 'fallback-entries-phone.png'), fullPage: true });
   ok(errs.length === 0, 'The page runs without errors: ' + errs.join('; '));
+  // A Director on a computer screen: Home with every tile, and Load into app.
+  await pg.click('#signout'); await pg.waitForSelector('#si-email');
+  await pg.setViewportSize({ width: 1366, height: 800 });
+  await pg.fill('#si-email', 'info.ruchibuds@gmail.com'); await pg.click('#si-send');
+  await pg.waitForSelector('#si-code:not(.hidden)');
+  const c2 = G.sent.filter((m) => m.to === 'info.ruchibuds@gmail.com').pop().subject.match(/(\d{6})/)[1];
+  await pg.fill('#si-c', c2); await pg.click('#si-go');
+  await pg.waitForSelector('#nav .tile[data-t="load"]', { timeout: 5000 }).catch(async (e) => { await pg.screenshot({ path: '/tmp/dbg.png' }); throw e; });
+  await pg.screenshot({ path: path.join(out, 'fallback-home-computer.png') });
+  await pg.click('#nav .tile[data-t="sale"]'); await pg.waitForSelector('#s-save');
+  await pg.screenshot({ path: path.join(out, 'fallback-sale-computer.png') });
+  await pg.click('#nav-home'); await pg.click('#nav .tile[data-t="load"]'); await pg.waitForSelector('#l-typed');
+  await pg.screenshot({ path: path.join(out, 'fallback-load-computer.png') });
   // The invoice, as the PDF is made from it.
   const ip = await ctx.newPage();
   await ip.setViewportSize({ width: 794, height: 1123 });

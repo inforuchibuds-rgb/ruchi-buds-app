@@ -10,7 +10,7 @@ Setup takes about 20 minutes. You paste one file into Supabase, add two files to
 - It is refreshed every night at about 3 AM (India time). Every Sunday night an Excel copy is also saved there, and the last 8 are kept.
 - Tabs: **Start here** (the one-page guide for when the app is down), **Owed** (customers, suppliers, and loans due in 30 days), **Cash and bank**, **Stock on hand**, **Customers**, **Suppliers**, **Items and prices**, **Open invoices**, **Open bills**, **Shop orders**, **Loans and leases**, **Trial balance** (this month and the year to date), **Chart of accounts**, **Journals** (the last 3 months) and **Users and roles** (no passwords).
 - **Fallback entries** lists every entry made in the fallback app.
-- Nine blank **App down** tabs (Sales, Receipts, Payments, Purchases, Expenses, Stock moves, Returns, Journal notes and Shop orders) are for writing entries by hand when nothing else works. The nightly refresh never wipes them.
+- Eight **Type in** tabs (since 12-Dec-2026, replacing the blank App down tabs) let Directors and the FC type entries straight into the Sheet; they get FB numbers and go in with Load into app. See [sheets-backup-app-guide.md](sheets-backup-app-guide.md). The nightly refresh never wipes them.
 - Only Directors and the FC can open it. The script shares it with every active Director and FC, and with nobody else.
 
 **2. The fallback app.** This is a simple web page that runs on Google, so it keeps working when the app or its database is down.
@@ -97,4 +97,4 @@ Follow `docs/fallback-test-checklist.md`.
 - The copy is at most one day old. Anything entered in the app after it was made does not show in the fallback app.
 - Google's free email limit is about 100 emails a day. That covers sign-in codes and invoices together. If it runs out, send invoices by WhatsApp.
 - WhatsApp cannot be given a file by another app, so the message carries a link to the PDF in Drive. Anyone with that link can open that one invoice.
-- The fallback app needs the internet. With no internet at all, use the newest Excel copy and the **App down** tabs, or paper.
+- The fallback app needs the internet. With no internet at all, use the newest Excel copy and its **Type in** tabs (paste the rows into the Google Sheet later), or paper.
