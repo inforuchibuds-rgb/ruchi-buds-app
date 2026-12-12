@@ -1,6 +1,6 @@
 /**
  * =====================================================================
- * RUCHI BUDS APP · Fallback.gs · Version 1.1 · 03-Dec-2026 (1.1: very long cells shortened)
+ * RUCHI BUDS APP · Fallback.gs · Version 1.2 · 12-Dec-2026 (1.2: Type in tabs, look of the app; 1.1: very long cells shortened)
  * The emergency workbook and the fallback app (for when the app is down).
  *
  *   emergencyWorkbook(): every night (about 3 AM India time) refreshes the
@@ -122,7 +122,8 @@ function emergencyWorkbook() {
     writeGuide_(ss, asAt, pack);
     EMERGENCY_TABS.forEach(function (t) { writeEmergencyTab_(ss, t, data, asAt); });
     entrySheet_(ss);
-    MANUAL_TABS.forEach(function (t) { manualTab_(ss, t); });
+    typeInTabs_(ss, pack);   // in TypeIn.gs: the Type in tabs (never wiped) and their lists
+    // The old blank "App down" tabs are no longer made (the Type in tabs replace them); ones already there are kept as they are.
     var first = ss.getSheetByName('Sheet1');
     if (first && ss.getSheets().length > 1) ss.deleteSheet(first);
     shareEmergency_(ss, pack);
@@ -205,48 +206,7 @@ function cellValue_(v) {
 }
 
 function writeEmergencyTab_(ss, tab, data, asAt) {
-  var index = EMERGENCY_TABS.indexOf(tab) + 1;
-  var sh = sheet_(ss, tab.name, index);
-  resetSheet_(sh);
-  var width = Math.max.apply(null, tab.sections.map(function (s) { return data[s[1]].cols.length; }));
-  titleRow_(sh, 1, 'RUCHI BUDS · ' + tab.name, 'As at ' + asAt, width);
-  var row = 2, single = tab.sections.length === 1;
-  tab.sections.forEach(function (s) {
-    var d = data[s[1]];
-    if (!single) {
-      row++;
-      sh.getRange(row, 1).setValue(s[0]).setFontWeight('bold').setFontColor(FB_MAROON).setFontSize(12);
-      row++;
-    }
-    var head = sh.getRange(row, 1, 1, d.cols.length);
-    head.setValues([d.cols]).setBackground(FB_YELLOW).setFontColor(FB_MAROON).setFontWeight('bold').setWrap(true);
-    var headRow = row;
-    row++;
-    if (d.rows.length) {
-      var vals = d.rows.map(function (r) { return r.map(cellValue_); });
-      for (var i = 0; i < vals.length; i += 5000) {
-        var part = vals.slice(i, i + 5000);
-        sh.getRange(row + i, 1, part.length, d.cols.length).setValues(part);
-      }
-      d.cols.forEach(function (c, j) {
-        var col = sh.getRange(row, j + 1, vals.length, 1);
-        if (/₹/.test(c)) col.setNumberFormat('#,##0.00;[Red]-#,##0.00');
-        else if (vals.some(function (r) { return r[j] instanceof Date; })) col.setNumberFormat('dd-mmm-yyyy');
-      });
-      if (vals.length > 1) sh.getRange(row, 1, vals.length, d.cols.length).applyRowBanding(SpreadsheetApp.BandingTheme.LIGHT_GREY, false, false);
-      row += vals.length;
-    } else {
-      sh.getRange(row, 1).setValue('(none)').setFontColor('#777777');
-      row++;
-    }
-    if (single) {
-      sh.setFrozenRows(headRow);
-      if (d.rows.length) sh.getRange(headRow, 1, d.rows.length + 1, d.cols.length).createFilter();
-    }
-  });
-  if (!single) sh.setFrozenRows(1);
-  sh.autoResizeColumns(1, width);
-  for (var c = 1; c <= width; c++) if (sh.getColumnWidth(c) > 320) sh.setColumnWidth(c, 320);
+  writeSectionsTab_(ss, tab.name, EMERGENCY_TABS.indexOf(tab) + 1, tab.sections, data, asAt);   // in Books.gs
 }
 
 /** The one-page guide, first tab. */
@@ -267,9 +227,9 @@ function writeGuide_(ss, asAt, pack) {
     ['Balances: what customers and suppliers owe, cash and bank, and stock. These start from last night\'s copy and change with each fallback entry.'],
     ['An entry made in error: open Entries and press Cancel (before it is loaded into the app). Its number is not used again.'],
     [''],
-    ['2. If even the fallback app cannot be used (no internet)'],
-    ['Use the newest Excel copy on the office computer for prices, balances and stock. Write each sale, receipt, payment and purchase in the "App down" tabs (or on paper, with the same columns). Give the customer a hand-written bill.'],
-    ['When the app is back, enter those by hand in the app and write the app\'s number in the last column, so nothing is entered twice.'],
+    ['2. Or type straight into this workbook (Directors and the FC)'],
+    ['Use the "Type in" tabs at the end: sales, receipts, supplier payments, expenses, purchases, wastage, cash and bank moves, journal notes. Pick the customer, item and so on from the drop-downs; amounts work themselves out and the Check column says what is missing. Every 15 minutes each new row gets its FB number in the Status column ("Queued as FB-…"), through the same checks as the fallback app. Add new rows only: a queued row cannot be changed here (cancel it in the fallback app and type it again).'],
+    ['No internet at all? Type into the "Type in" tabs of the newest Excel copy on the office computer (or on paper with the same columns), then paste the rows into this workbook when the internet is back.'],
     [''],
     ['3. When the app is back'],
     ['A Director or the FC opens the fallback app, goes to "Load into app" and presses the button. Every fallback entry is posted in the app with its FB number, as the person who entered it. Pressing it again never posts anything twice.'],
@@ -280,8 +240,8 @@ function writeGuide_(ss, asAt, pack) {
     ['Anything entered in the app after the copy above was made. That is at most one day of entries.'],
     [''],
     ['Tabs'],
-    ['Owed · Cash and bank · Stock on hand · Customers · Suppliers · Items and prices · Open invoices · Open bills · Shop orders · Loans and leases · Trial balance · Chart of accounts · Journals (last 3 months) · Users and roles · Fallback entries · App down - Sales, Receipts, Payments, Purchases'],
-    ['Do not type in the tabs before "Fallback entries": the next refresh replaces them. The "Fallback entries" and "App down" tabs are never wiped.']
+    ['Owed · Cash and bank · Stock on hand · Customers · Suppliers · Items and prices · Open invoices · Open bills · Shop orders · Loans and leases · Trial balance · Chart of accounts · Journals (last 3 months) · Users and roles · Fallback entries · Type in - Sales, Receipts, Supplier payments, Expenses, Purchases, Wastage, Cash and bank moves, Journal notes'],
+    ['Do not type in the tabs before "Fallback entries": the next refresh replaces them. The "Fallback entries" and "Type in" tabs are never wiped. For the books (ledger, day book, statements) see "Ruchi Buds Books" in ' + BACKUP_FOLDER_NAME + ' / Books.']
   ];
   titleRow_(sh, 1, 'RUCHI BUDS · Emergency workbook', 'As at ' + asAt, 2);
   sh.getRange(2, 1, lines.length, 1).setValues(lines).setWrap(true).setVerticalAlignment('top');
@@ -360,6 +320,11 @@ function fallbackUrl_() {
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Fallback').setTitle('Ruchi Buds fallback')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+/** The word mark for the page's banner (a data URL), from the nightly data. No sign-in needed: it is the public logo. */
+function fbLogo() {
+  try { return loadPack_().firm.wordmark_url || ''; } catch (e) { return ''; }
 }
 
 function fbUser_(email) {
@@ -441,6 +406,9 @@ function fbApi(token, action, payload) {
     case 'cancel': return fbCancel_(me, payload.entry_id, payload.reason);
     case 'email': return fbEmailInvoice_(me, payload.entry_id, payload.to);
     case 'load': return fbLoad_(me);
+    case 'queue_typed':
+      if (!me.protected) throw new Error('Only a Director or the FC can do this.');
+      return queueTypedRows();
     case 'done_by_hand': return fbDoneByHand_(me, payload.entry_id, payload.note);
     default: throw new Error('Unknown action.');
   }
@@ -767,7 +735,7 @@ function fbSave_(me, p) {
     var pdfUrl = '';
     if (kind === 'sale' || kind === 'sales_return') pdfUrl = invoicePdf_(entry, pack).getUrl();
     var sh = entrySheet_(emergencySheet_());
-    sh.appendRow([entry.entry_id, fbNo, kind, date, party, amount / 100, mode, me.email, new Date(), 'Waiting', '', '', pdfUrl, '',
+    sh.appendRow([entry.entry_id, fbNo, kind, date, party, amount / 100, mode, me.email, new Date(), 'Waiting', '', p.source ? 'Typed in the Sheet: ' + p.source : '', pdfUrl, '',
                   JSON.stringify({ data: data, view: view })]);
     if (kind === 'sale' && order) setEntry_(order.row, { status: 'Became sale', message: 'Invoice ' + fbNo + ' (' + me.name + ')' });
     SpreadsheetApp.flush();
@@ -1006,9 +974,10 @@ function fbEmailInvoice_(me, id, to) {
 
 function fbLoad_(me) {
   if (!me.protected) throw new Error('Only a Director or the FC can load the fallback entries into the app.');
+  var typed = queueTypedRows();   // rows typed in the Sheet go in too
   var started = Date.now(), lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) throw new Error('Someone else is saving or loading right now. Try again in a minute.');
-  var res = { loaded: 0, already: 0, failed: [], left: 0 };
+  var res = { loaded: 0, already: 0, failed: [], left: 0, typed_queued: typed.queued, typed_failed: typed.failed };
   try {
     var todo = entries_().filter(function (e) { return e.status === 'Waiting' || e.status === 'Failed'; })
       // Shop orders last: they only set packs aside, while sales and returns already happened.

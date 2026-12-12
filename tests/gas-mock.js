@@ -84,7 +84,10 @@ function makeGas(opts) {
   // ---- Sheets ----
   const sheets = {};
   function Sheet(name) {
-    const sh = { name, cells: {}, frozen: 0, filter: null, widths: {} };
+    const sh = { name, cells: {}, frozen: 0, filter: null, widths: {}, validations: {}, protections: [] };
+    sh.protect = () => { const pr = { warning: false, open: [], desc: '' }; pr.setDescription = (d) => { pr.desc = d; return pr; };
+      pr.setWarningOnly = (w) => { pr.warning = w; return pr; }; pr.setUnprotectedRanges = (r) => { pr.open = r; return pr; }; sh.protections.push(pr); return pr; };
+    sh.getProtections = () => sh.protections.slice();
     const key = (r, c) => r + ',' + c;
     sh.getName = () => sh.name;
     sh.getLastRow = () => Object.keys(sh.cells).reduce((m, k) => (sh.cells[k] !== '' && sh.cells[k] != null ? Math.max(m, Number(k.split(',')[0])) : m), 0);
@@ -104,6 +107,8 @@ function makeGas(opts) {
         setFormula: (f) => { sh.cells[key(a, b)] = f; return rng; },
         createFilter: () => { sh.filter = { remove: () => { sh.filter = null; } }; return sh.filter; },
         applyRowBanding: () => rng,
+        setDataValidation: (v) => { sh.validations[key(a, b)] = v; return rng; },
+        getA1: () => key(a, b),
       };
       ['setBackground', 'setFontColor', 'setFontWeight', 'setFontSize', 'setWrap', 'setNumberFormat', 'setHorizontalAlignment', 'setVerticalAlignment', 'setBorder']
         .forEach((m) => { rng[m] = () => rng; });
@@ -123,11 +128,15 @@ function makeGas(opts) {
     sheets[ss.id] = ss; return ss;
   }
   const SpreadsheetApp = { create: (n) => Spreadsheet(n), openById: (id) => { if (!sheets[id]) throw new Error('not found'); return sheets[id]; },
-    flush: () => {}, BandingTheme: { LIGHT_GREY: 1 }, BorderStyle: { SOLID: 1 } };
+    flush: () => {}, BandingTheme: { LIGHT_GREY: 1 }, BorderStyle: { SOLID: 1 }, ProtectionType: { SHEET: 'SHEET' },
+    newDataValidation: () => { const v = { rule: [] }; const b = {};
+      ['requireValueInRange', 'requireValueInList', 'requireDate', 'requireNumberGreaterThanOrEqualTo', 'setAllowInvalid', 'setHelpText'].forEach((m) => { b[m] = (...x) => { v.rule.push([m].concat(x)); return b; }; });
+      b.build = () => v; return b; } };
 
   // ---- Mail, URL fetch, Html, Script ----
   const MailApp = { sendEmail: (a, b, c) => { sent.push(typeof a === 'object' ? a : { to: a, subject: b, body: c }); }, getRemainingDailyQuota: () => 100 };
   const UrlFetchApp = { fetch: (url) => {
+    if (/wordmark\.png$/.test(url)) { const b = fs.readFileSync(path.join(__dirname, '..', 'assets', 'wordmark.png')); return { getResponseCode: () => 200, getBlob: () => new Blob(Array.from(b), 'image/png', 'wordmark.png') }; }
     if (/export\?format=xlsx/.test(url)) return { getResponseCode: () => 200, getBlob: () => new Blob(Buffer.from('xlsx'), 'application/xlsx', 'x.xlsx') };
     return { getResponseCode: () => 404, getBlob: () => null };
   } };
@@ -167,6 +176,8 @@ function makeGas(opts) {
   const dir = path.join(__dirname, '..', 'apps-script');
   vm.runInContext(fs.readFileSync(path.join(dir, 'Code.gs'), 'utf8'), ctx, { filename: 'Code.gs' });
   vm.runInContext(fs.readFileSync(path.join(dir, 'Fallback.gs'), 'utf8'), ctx, { filename: 'Fallback.gs' });
+  vm.runInContext(fs.readFileSync(path.join(dir, 'Books.gs'), 'utf8'), ctx, { filename: 'Books.gs' });
+  vm.runInContext(fs.readFileSync(path.join(dir, 'TypeIn.gs'), 'utf8'), ctx, { filename: 'TypeIn.gs' });
   ctx.rpc_ = rpc_;
   ctx.notify_ = (s, b) => sent.push({ to: 'alert', subject: s, body: b });
   return { g: ctx, sent, props, cache, sheets, files, root, sql: (q) => execFileSync('psql', PSQL.concat(['-c', q])).toString().trim() };

@@ -10,7 +10,7 @@ Version 1.0 · 28-Nov-2026. Use DEMO data (training mode on). Tick each line.
 - [ ] **Cash and bank** and **Stock on hand** match the app.
 - [ ] **Trial balance** (this month and the year to date) matches Accounts → Trial balance.
 - [ ] **Users and roles** shows names, roles and rights, and no passwords.
-- [ ] Type something in **App down - Sales**, then run emergencyWorkbook again. It is still there.
+- [ ] Type something in **Type in - Journal notes**, then run emergencyWorkbook again. It is still there. (See [sheets-backup-app-guide.md](sheets-backup-app-guide.md) for the Type in tabs.)
 - [ ] A second Director or the FC can open the Sheet. A Staff member cannot.
 - [ ] Run **weeklyEmergencyExcel**. The .xlsx file opens in Excel with the same tabs.
 - [ ] **Settings → Backups** in the app shows "Last emergency workbook: OK".

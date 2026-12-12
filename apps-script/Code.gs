@@ -1,6 +1,6 @@
 /**
  * =====================================================================
- * RUCHI BUDS APP · Code.gs · Version 1.6 · 03-Dec-2026 (1.6: very long cells shortened; 1.5: training copy)
+ * RUCHI BUDS APP · Code.gs · Version 1.7 · 12-Dec-2026 (1.7: Books, Data copy, Type in timers; 1.6: very long cells shortened; 1.5: training copy)
  * One Google Apps Script for:
  *   - nightlyBackup(): copies every table to a dated folder in Google
  *     Drive ("Ruchi Buds Backups/2026-11-26") and keeps the last 30 days.
@@ -28,6 +28,11 @@
  *   emergencyWorkbook() (in Fallback.gs, 1.4): every night about 3 AM,
  *     the emergency workbook "Ruchi Buds Emergency" in Drive, with an
  *     Excel copy on Sunday nights, and the data for the fallback app.
+ *   booksWorkbook(), dataCopyWorkbook() (in Books.gs, 1.7): every night,
+ *     "Ruchi Buds Books" (day book, ledger, registers, trial balance,
+ *     statements) and "Ruchi Buds Data copy" (every table) in Drive.
+ *   queueTypedRows() (in TypeIn.gs, 1.7): every 15 minutes, rows typed in
+ *     the emergency workbook's "Type in" tabs become fallback entries.
  *   doGet() (in Fallback.gs, 1.4): the fallback app, for when the app is
  *     down. See docs/fallback-setup-guide.md.
  *
@@ -386,12 +391,15 @@ function notify_(subject, body) {
  *   02:00-03:00 nightly backup, 06:00-07:00 keep-awake ping,
  *   Mondays 04:00-05:00 the weekly Google Sheets copy,
  *   every 5 minutes the online shop alerts, every hour the training copy's users,
- *   03:00-04:00 the emergency workbook (Excel copy on Sunday nights).
+ *   03:00-04:00 the emergency workbook (Excel copy on Sunday nights),
+ *   04:00-05:00 the Books workbook, 05:00-06:00 the Data copy,
+ *   every 15 minutes the rows typed in the emergency workbook's Type in tabs.
  * Running it again replaces the timers, so it is safe to repeat.
  */
 function setupTriggers() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (['nightlyBackup', 'keepAwake', 'weeklySheetsCopy', 'shopAlerts', 'emergencyWorkbook', 'syncTrainingUsers'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
+    if (['nightlyBackup', 'keepAwake', 'weeklySheetsCopy', 'shopAlerts', 'emergencyWorkbook', 'syncTrainingUsers', 'booksWorkbook', 'dataCopyWorkbook',
+         'queueTypedRows'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('nightlyBackup').timeBased().everyDays(1).atHour(2).inTimezone('Asia/Kolkata').create();
   ScriptApp.newTrigger('keepAwake').timeBased().everyDays(1).atHour(6).inTimezone('Asia/Kolkata').create();
@@ -399,6 +407,9 @@ function setupTriggers() {
   ScriptApp.newTrigger('shopAlerts').timeBased().everyMinutes(5).create();
   ScriptApp.newTrigger('emergencyWorkbook').timeBased().everyDays(1).atHour(3).inTimezone('Asia/Kolkata').create();
   ScriptApp.newTrigger('syncTrainingUsers').timeBased().everyHours(1).create();
+  ScriptApp.newTrigger('booksWorkbook').timeBased().everyDays(1).atHour(4).inTimezone('Asia/Kolkata').create();
+  ScriptApp.newTrigger('dataCopyWorkbook').timeBased().everyDays(1).atHour(5).inTimezone('Asia/Kolkata').create();
+  ScriptApp.newTrigger('queueTypedRows').timeBased().everyMinutes(15).create();
   keepAwake();
   Logger.log('Timers set. The first backup runs tonight between 2 and 3 AM. Run nightlyBackup and weeklySheetsCopy now to test them.');
 }
