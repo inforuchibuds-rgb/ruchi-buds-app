@@ -20,7 +20,8 @@
  *     once the app is back: each entry is posted once only.
  *
  * Set-up: see docs/fallback-setup-guide.md. In short: add this file and
- * Fallback.html to the Apps Script, run 11_fallback.sql in Supabase, run
+ * FallbackPage.html (an HTML file named FallbackPage: Apps Script does not allow
+ * two files both named Fallback) to the Apps Script, run 11_fallback.sql in Supabase, run
  * setupTriggers() and emergencyWorkbook() once, then Deploy -> New
  * deployment -> Web app, Execute as: Me, Who has access: Anyone.
  * =====================================================================
@@ -318,7 +319,7 @@ function fallbackUrl_() {
 // =====================================================================
 
 function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Fallback').setTitle('Ruchi Buds fallback')
+  return HtmlService.createHtmlOutputFromFile('FallbackPage').setTitle('Ruchi Buds fallback')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
