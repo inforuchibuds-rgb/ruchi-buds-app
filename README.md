@@ -18,9 +18,9 @@ Operations and accounts for Ruchi Buds (entity E002): purchases, stock, producti
 | 8 | Reports and Sheets copy | `sql/08_reports.sql` | `reports.js`, `apps-script/Code.gs` (weekly Sheets copy) | Signed off |
 | 9 | Backup and restore | `sql/09_backup.sql` | `backup.js`, `apps-script/Code.gs` (restore and restore drill) | Signed off |
 | 10 | Online shop | `sql/10_shop.sql` | `shop.html`, `shopfront.js` (public shop), `shop.js` (orders), `apps-script/Code.gs` (email alerts) | Signed off |
-| 11 | Emergency workbook and fallback app (for when the app is down) | `sql/11_fallback.sql` | `apps-script/Fallback.gs`, `apps-script/Fallback.html` | Built, awaiting sign-off |
+| 11 | Emergency workbook and fallback app (for when the app is down) | `sql/11_fallback.sql` | `apps-script/Fallback.gs`, `apps-script/FallbackPage.html` | Built, awaiting sign-off |
 | – | Training copy (practise at any time, in a second Supabase project) | `sql/12_training.sql` (both projects) | `training.js`, `apps-script/Code.gs` (hourly user copy) | Built, awaiting sign-off |
-| – | Google Sheets backup app: Books, Data copy, Type in tabs, fallback app in the app's look | `sql/15_books.sql` | `apps-script/Books.gs`, `apps-script/TypeIn.gs`, `apps-script/Fallback.gs`, `apps-script/Fallback.html` | Built, awaiting test |
+| – | Google Sheets backup app: Books, Data copy, Type in tabs, fallback app in the app's look | `sql/15_books.sql` | `apps-script/Books.gs`, `apps-script/TypeIn.gs`, `apps-script/Fallback.gs`, `apps-script/FallbackPage.html` | Built, awaiting test |
 | – | Running line: company messages | `sql/14_running_line.sql` | `runningline.js` (Settings → Running line), `core.js` (the strip) | Built, awaiting test |
 
 ## Setting up and testing

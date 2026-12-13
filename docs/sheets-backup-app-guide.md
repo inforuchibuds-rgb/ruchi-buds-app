@@ -1,6 +1,6 @@
 # Ruchi Buds app: Google Sheets backup app, setup guide
 
-Version 1.0 · 12-Dec-2026 · `sql/15_books.sql`, `apps-script/Books.gs`, `apps-script/TypeIn.gs`, `apps-script/Fallback.gs` 1.2, `apps-script/Fallback.html` 1.1, `apps-script/Code.gs` 1.7
+Version 1.0 · 12-Dec-2026 · `sql/15_books.sql`, `apps-script/Books.gs`, `apps-script/TypeIn.gs`, `apps-script/Fallback.gs` 1.2, `apps-script/FallbackPage.html` 1.1, `apps-script/Code.gs` 1.7
 
 This builds on the emergency workbook and fallback app (see [fallback-setup-guide.md](fallback-setup-guide.md)). Setup takes about 15 minutes: one file in Supabase, then two new files and three updated files in the Apps Script you already have. The app's screens do not change.
 
@@ -52,7 +52,7 @@ Open the Apps Script you already use for the backups (script.google.com → **Ru
 
 1. **Code.gs**: replace all of it with `apps-script/Code.gs` (version 1.7).
 2. **Fallback.gs**: replace all of it with `apps-script/Fallback.gs` (version 1.2).
-3. **Fallback.html**: replace all of it with `apps-script/Fallback.html` (version 1.1).
+3. **FallbackPage.html**: replace all of it with `apps-script/FallbackPage.html` (version 1.1). If your project still has an HTML file named `Fallback`, delete it after adding `FallbackPage`: Apps Script does not allow it next to `Fallback.gs`, and the script now looks for `FallbackPage`.
 4. Click **+** next to Files → **Script**, name it `Books`, and paste all of `apps-script/Books.gs`.
 5. Click **+** → **Script**, name it `TypeIn`, and paste all of `apps-script/TypeIn.gs`.
 6. Press **Save**.

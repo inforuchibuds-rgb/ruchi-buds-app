@@ -167,7 +167,7 @@ async function page() {
   const out = process.env.SHOTS;
   if (!out) return;
   const { chromium } = require('playwright');
-  const html = fs.readFileSync(path.join(__dirname, '..', 'apps-script', 'Fallback.html'), 'utf8').replace('<script>',
+  const html = fs.readFileSync(path.join(__dirname, '..', 'apps-script', 'FallbackPage.html'), 'utf8').replace('<script>',
     `<script>window.google = { script: { run: (function mk(ok, fail) { return new Proxy({}, { get: (_, k) => k === 'withSuccessHandler' ? (f) => mk(f, fail) : k === 'withFailureHandler' ? (f) => mk(ok, f) :
       (...args) => fetch('/rpc', { method: 'POST', body: JSON.stringify({ fn: k, args }) }).then((r) => r.json()).then((x) => x.error ? fail && fail(new Error(x.error)) : ok && ok(x.value)) }); })() } };</script><script>`);
   const srv = http.createServer((req, res) => {

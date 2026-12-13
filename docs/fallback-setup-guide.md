@@ -1,6 +1,6 @@
 # Ruchi Buds app: Emergency workbook and fallback app, setup guide
 
-Version 1.0 · 28-Nov-2026 · `sql/11_fallback.sql`, `apps-script/Fallback.gs`, `apps-script/Fallback.html`
+Version 1.0 · 28-Nov-2026 · `sql/11_fallback.sql`, `apps-script/Fallback.gs`, `apps-script/FallbackPage.html`
 
 Setup takes about 20 minutes. You paste one file into Supabase, add two files to the Apps Script you already have, and publish the fallback app once. Nothing changes in the app's screens, except one line on **Settings → Backups**.
 
@@ -54,7 +54,7 @@ Open the Apps Script you already use for the backups (script.google.com → **Ru
 
 1. **Code.gs**: replace all of it with the new `apps-script/Code.gs` (version 1.4).
 2. Click **+** next to Files → **Script**, and name it `Fallback`. Paste all of `apps-script/Fallback.gs`.
-3. Click **+** → **HTML**, and name it `Fallback`. Paste all of `apps-script/Fallback.html`.
+3. Click **+** → **HTML**, and name it `FallbackPage` (not `Fallback`: Apps Script does not allow two files with the same name). Paste all of `apps-script/FallbackPage.html`.
 4. **Project Settings** → tick "Show appsscript.json". Open `appsscript.json` and replace it with `apps-script/appsscript.json`. It adds the Google Sheets permission and the web app settings.
 5. Press **Save**.
 
@@ -77,7 +77,7 @@ The emergency copy needs at least one active Director or FC who has signed in to
 
 "Anyone" means anyone with the link can see the sign-in page. Only people active in the app can get a code, and every action checks their rights.
 
-**When you change Fallback.gs or Fallback.html later:** go to Deploy → Manage deployments → edit (pencil) → Version: **New version** → Deploy. The link stays the same.
+**When you change Fallback.gs or FallbackPage.html later:** go to Deploy → Manage deployments → edit (pencil) → Version: **New version** → Deploy. The link stays the same.
 
 ## Step 5. Try it (10 minutes, with DEMO data)
 
